@@ -1,0 +1,60 @@
+# Enterprise CI/CD Pipeline — AI Skills
+
+Universal skill files for the modular Jenkins CI/CD pipeline framework. Each skill is a self-contained markdown document you can paste into any AI assistant or reference by path.
+
+## Compatible Assistants
+
+Cursor (`@skills/universal/SKILL-*.md`), VS Code + GitHub Copilot (`#file`), Claude Code, ChatGPT.
+
+## Framework Overview
+
+| Component | Path | Purpose |
+|-----------|------|---------|
+| Pipeline entry | `pipeline/Jenkinsfile` | 14 conditional stages, config loading |
+| Stage modules | `pipeline/stages/00-checkout.groovy` … `13-notify.groovy` | One file per stage |
+| Configuration | `config/pipeline.config.yml` | Enable/disable stages per project |
+| Environment | `config/.env` | Secrets, URLs, tool settings |
+| CLI | `./pipeline.sh` | setup, validate, jenkins, test, dry-run |
+| Sample app | `sample-project/` | Python FastAPI APIs + Angular UI |
+
+### Default Stage Order
+
+1. Checkout → 2. Build → 3. Unit Tests → 4. Code Quality → 5. Security Scan → 6. Package & Push → 7. Deploy Dev → 8. Integration Tests → 9. Deploy Staging → 10. E2E Tests → 11. DAST → 12. Deploy Prod → 13. Smoke Tests → 14. Notify (post)
+
+## Universal Skills
+
+| Skill | File | Use when |
+|-------|------|----------|
+| Project onboarding | [SKILL-setup-questions.md](universal/SKILL-setup-questions.md) | Onboarding a new repo; gathering requirements before config |
+| GHA → Jenkins | [SKILL-gh-actions-to-jenkins.md](universal/SKILL-gh-actions-to-jenkins.md) | Migrating GitHub Actions workflows to this framework |
+| Jenkins → GHA | [SKILL-jenkins-to-gh-actions.md](universal/SKILL-jenkins-to-gh-actions.md) | Exporting pipeline to GitHub Actions |
+| Add stage | [SKILL-add-stage.md](universal/SKILL-add-stage.md) | Creating a new `pipeline/stages/*.groovy` module |
+| Upgrade stage | [SKILL-upgrade-stage.md](universal/SKILL-upgrade-stage.md) | Bumping tool versions or changing stage behavior |
+| Security scan | [SKILL-security-scan.md](universal/SKILL-security-scan.md) | Configuring Semgrep, Trivy, Dependency-Check, ZAP |
+| Playwright E2E | [SKILL-e2e-playwright.md](universal/SKILL-e2e-playwright.md) | Setting up browser E2E tests in the pipeline |
+
+## Quick Start
+
+```bash
+cp config/.env.example config/.env   # customize
+./pipeline.sh setup                  # Docker Jenkins + seed job
+./pipeline.sh validate               # config + stage file checks
+./pipeline.sh sample run             # local sample stack
+./pipeline.sh test e2e               # Playwright locally
+```
+
+## Using Skills with AI
+
+1. Open the relevant `SKILL-*.md` from `skills/universal/`.
+2. Paste the full file into your AI chat, or reference it (`@skills/universal/SKILL-add-stage.md`).
+3. Provide project context: language, registry, which stages are enabled, Jenkins mode (docker vs existing).
+4. Ask the AI to produce concrete file edits against this repository.
+
+Each skill starts with a standard **AI Assistant Instruction** header for cross-tool compatibility.
+
+## Related Paths
+
+- Jenkins Docker setup: `jenkins/docker-compose.yml`, `jenkins/casc/jenkins.yml`
+- Validation: `scripts/validate-config.sh`
+- E2E runner: `scripts/run-e2e.sh`
+- Sample Jenkinsfile: `sample-project/Jenkinsfile`

@@ -1,0 +1,18 @@
+# Use this compose file when connecting to an existing Jenkins instance.
+# Set JENKINS_MODE=existing in config/.env and provide JENKINS_URL + JENKINS_AGENT_SECRET.
+
+services:
+  jenkins-agent:
+    image: jenkins/inbound-agent:latest-jdk17
+    container_name: enterprise-jenkins-agent
+    environment:
+      - JENKINS_URL=${JENKINS_URL}
+      - JENKINS_AGENT_NAME=${JENKINS_AGENT_NAME:-docker-agent}
+      - JENKINS_SECRET=${JENKINS_AGENT_SECRET}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - agent_workspace:/home/jenkins/agent
+    restart: unless-stopped
+
+volumes:
+  agent_workspace:

@@ -1,0 +1,34 @@
+services:
+  api-users:
+    build: ./api-users
+    ports:
+      - "${API_USERS_PORT:-8001}:8000"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  api-products:
+    build: ./api-products
+    ports:
+      - "${API_PRODUCTS_PORT:-8002}:8000"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  ui:
+    build: ./ui
+    ports:
+      - "${UI_PORT:-4200}:80"
+    environment:
+      BROWSER_USERS_API_URL: http://localhost:8001
+      BROWSER_PRODUCTS_API_URL: http://localhost:8002
+    depends_on:
+      api-users:
+        condition: service_healthy
+      api-products:
+        condition: service_healthy

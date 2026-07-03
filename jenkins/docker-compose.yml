@@ -1,0 +1,70 @@
+services:
+  jenkins:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: enterprise-jenkins
+    ports:
+      - "${JENKINS_PORT:-8080}:8080"
+      - "${JENKINS_AGENT_PORT:-50000}:50000"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ..:/workspace/ci-pipeline:ro
+      - ../config:/config:ro
+      - ../pipeline:/pipeline:ro
+      - ../sample-project:/sample-project:ro
+    environment:
+      - JENKINS_ADMIN_USER=${JENKINS_ADMIN_USER:-admin}
+      - JENKINS_ADMIN_PASSWORD=${JENKINS_ADMIN_PASSWORD:-changeme}
+      - JENKINS_URL=${JENKINS_URL:-http://localhost:8080}
+      - DOCKER_REGISTRY_TOKEN=${DOCKER_REGISTRY_TOKEN:-}
+      - SONAR_TOKEN=${SONAR_TOKEN:-}
+      - SLACK_WEBHOOK_URL=${SLACK_WEBHOOK_URL:-}
+    env_file:
+      - ../config/.env
+    restart: unless-stopped
+    networks:
+      - pipeline-net
+
+  jenkins-agent:
+    image: jenkins/inbound-agent:latest-jdk21
+    container_name: enterprise-jenkins-agent
+    depends_on:
+      - jenkins
+    environment:
+      - JENKINS_URL=http://jenkins:8080
+      - JENKINS_AGENT_NAME=${JENKINS_AGENT_NAME:-docker-agent}
+      - JENKINS_SECRET=${JENKINS_AGENT_SECRET:-}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ..:/workspace/ci-pipeline:ro
+      - agent_workspace:/home/jenkins/agent
+    networks:
+      - pipeline-net
+    restart: unless-stopped
+
+  sonarqube:
+    image: sonarqube:community
+    container_name: enterprise-sonarqube
+    ports:
+      - "9000:9000"
+    environment:
+      - SONAR_ES_BOOTSTRAP_CHECKS_DISABLE=true
+    volumes:
+      - sonarqube_data:/opt/sonarqube/data
+      - sonarqube_logs:/opt/sonarqube/logs
+    networks:
+      - pipeline-net
+    profiles:
+      - full
+
+volumes:
+  jenkins_home:
+  agent_workspace:
+  sonarqube_data:
+  sonarqube_logs:
+
+networks:
+  pipeline-net:
+    driver: bridge

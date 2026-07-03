@@ -1,0 +1,18 @@
+body {
+  font-family: system-ui, -apple-system, sans-serif;
+  margin: 0;
+  padding: 2rem;
+  background: #f5f7fa;
+  color: #1a1a2e;
+}
+
+h1 { color: #16213e; }
+.card {
+  background: white;
+  border-radius: 8px;
+  padding: 1.5rem;
+  margin: 1rem 0;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+.status-ok { color: #27ae60; font-weight: bold; }
+.status-error { color: #e74c3c; }

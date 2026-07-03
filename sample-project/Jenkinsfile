@@ -1,0 +1,160 @@
+pipeline {
+    agent any
+
+    options {
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+        timestamps()
+        timeout(time: 60, unit: 'MINUTES')
+        disableConcurrentBuilds()
+    }
+
+    environment {
+        CONFIG_FILE = "${WORKSPACE}/config/pipeline.config.yml"
+        ENV_FILE = "${WORKSPACE}/config/.env"
+        DOCKER_REGISTRY = "${env.DOCKER_REGISTRY ?: 'ghcr.io/myorg'}"
+        IMAGE_TAG = "${env.BUILD_NUMBER ?: 'latest'}"
+        PROJECT_NAME = "${env.PROJECT_NAME ?: 'sample-project'}"
+    }
+
+    stages {
+        stage('Load Configuration') {
+            steps {
+                script {
+                    def configText = fileExists(env.CONFIG_FILE) ? readFile(env.CONFIG_FILE) : ''
+                    env.PIPELINE_CONFIG = configText
+                    echo "Pipeline configuration loaded from ${env.CONFIG_FILE}"
+                }
+            }
+        }
+
+        stage('Checkout') {
+            when { expression { isStageEnabled('checkout') } }
+            steps {
+                script { loadStage('00-checkout').call() }
+            }
+        }
+
+        stage('Build') {
+            when { expression { isStageEnabled('build') } }
+            steps {
+                script { loadStage('01-build').call() }
+            }
+        }
+
+        stage('Unit Tests') {
+            when { expression { isStageEnabled('unit_tests') } }
+            steps {
+                script { loadStage('02-unit-tests').call() }
+            }
+        }
+
+        stage('Code Quality') {
+            when { expression { isStageEnabled('code_quality') } }
+            steps {
+                script { loadStage('03-code-quality').call() }
+            }
+        }
+
+        stage('Security Scan') {
+            when { expression { isStageEnabled('security_scan') } }
+            steps {
+                script { loadStage('04-security-scan').call() }
+            }
+        }
+
+        stage('Package & Push') {
+            when { expression { isStageEnabled('package') } }
+            steps {
+                script { loadStage('05-package').call() }
+            }
+        }
+
+        stage('Deploy Dev') {
+            when { expression { isStageEnabled('deploy_dev') } }
+            steps {
+                script { loadStage('06-deploy-dev').call() }
+            }
+        }
+
+        stage('Integration Tests') {
+            when { expression { isStageEnabled('integration') } }
+            steps {
+                script { loadStage('07-integration-tests').call() }
+            }
+        }
+
+        stage('Deploy Staging') {
+            when { expression { isStageEnabled('deploy_staging') } }
+            steps {
+                script { loadStage('08-deploy-staging').call() }
+            }
+        }
+
+        stage('E2E Tests') {
+            when { expression { isStageEnabled('e2e_tests') } }
+            steps {
+                script { loadStage('09-e2e-tests').call() }
+            }
+        }
+
+        stage('DAST') {
+            when { expression { isStageEnabled('dast') } }
+            steps {
+                script { loadStage('10-dast').call() }
+            }
+        }
+
+        stage('Deploy Prod') {
+            when { expression { isStageEnabled('deploy_prod') } }
+            steps {
+                script { loadStage('11-deploy-prod').call() }
+            }
+        }
+
+        stage('Smoke Tests') {
+            when { expression { isStageEnabled('smoke_tests') } }
+            steps {
+                script { loadStage('12-smoke-tests').call() }
+            }
+        }
+    }
+
+    post {
+        always {
+            script {
+                if (isStageEnabled('notify')) {
+                    loadStage('13-notify').call()
+                }
+            }
+        }
+        success {
+            echo 'Pipeline completed successfully.'
+        }
+        failure {
+            echo 'Pipeline failed. Check stage logs for details.'
+        }
+    }
+}
+
+def isStageEnabled(String stageName) {
+    def configFile = env.CONFIG_FILE ?: "${WORKSPACE}/config/pipeline.config.yml"
+    if (!fileExists(configFile)) {
+        echo "Config file not found, defaulting stage '${stageName}' to enabled"
+        return true
+    }
+    def config = readYaml file: configFile
+    def stage = config?.stages?."${stageName}"
+    if (stage == null) {
+        echo "Stage '${stageName}' not in config, defaulting to enabled"
+        return true
+    }
+    return stage.enabled != false
+}
+
+def loadStage(String stageFile) {
+    def stagePath = "${WORKSPACE}/pipeline/stages/${stageFile}.groovy"
+    if (!fileExists(stagePath)) {
+        error "Stage file not found: ${stagePath}"
+    }
+    return evaluate(readFile(stagePath))
+}

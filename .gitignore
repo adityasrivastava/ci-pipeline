@@ -1,0 +1,14 @@
+config/.env
+node_modules/
+dist/
+reports/
+*.log
+.DS_Store
+.idea/
+.vscode/settings.json
+playwright-report/
+test-results/
+__pycache__/
+*.pyc
+.angular/
+sample-project/ui/dist/

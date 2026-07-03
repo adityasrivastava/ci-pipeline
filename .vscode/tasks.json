@@ -1,0 +1,15 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {"label": "Pipeline: Setup", "type": "shell", "command": "./pipeline.sh setup", "group": "build", "problemMatcher": []},
+    {"label": "Pipeline: Validate", "type": "shell", "command": "./pipeline.sh validate", "group": "test", "problemMatcher": []},
+    {"label": "Jenkins: Start", "type": "shell", "command": "./pipeline.sh jenkins up", "problemMatcher": []},
+    {"label": "Jenkins: Stop", "type": "shell", "command": "./pipeline.sh jenkins down", "problemMatcher": []},
+    {"label": "Sample: Run", "type": "shell", "command": "./pipeline.sh sample run", "problemMatcher": []},
+    {"label": "Sample: Stop", "type": "shell", "command": "./pipeline.sh sample stop", "problemMatcher": []},
+    {"label": "Test: Unit", "type": "shell", "command": "./pipeline.sh test unit", "group": "test", "problemMatcher": []},
+    {"label": "Test: E2E (Playwright)", "type": "shell", "command": "./pipeline.sh test e2e", "group": "test", "problemMatcher": []},
+    {"label": "Test: Integration", "type": "shell", "command": "./pipeline.sh test integration", "group": "test", "problemMatcher": []},
+    {"label": "Pipeline: Dry Run", "type": "shell", "command": "./pipeline.sh pipeline dry-run", "problemMatcher": []}
+  ]
+}
