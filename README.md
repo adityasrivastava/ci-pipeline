@@ -10,18 +10,17 @@ Works with **any IDE** (VS Code, Cursor, Claude Code) and any terminal.
 # 1. Clone and enter the repo
 cd ci-pipeline
 
-# 2. First-time setup (creates config/.env, starts Jenkins)
+# 2. First-time setup (creates config/.env, starts Jenkins, seeds demo job)
 ./pipeline.sh setup
 
-# 3. Run the sample project
-./pipeline.sh sample run
+# 3. Run the Jenkins pipeline demo (build → test → deploy)
+./pipeline.sh demo
 
-# 4. Open the UI
-open http://localhost:4200
+# 4. Open Jenkins and view the pipeline
+open http://localhost:8080/job/demo-project/
 
-# 5. Run tests
-./pipeline.sh test unit
-./pipeline.sh test e2e
+# 5. Re-run the pipeline anytime
+./pipeline.sh jenkins build
 ```
 
 ## Architecture
@@ -86,14 +85,14 @@ stages:
 ## CLI Commands
 
 ```bash
-./pipeline.sh setup              # First-time setup
+./pipeline.sh setup              # First-time setup (Jenkins + demo job)
+./pipeline.sh demo               # Jenkins pipeline demo (recommended)
+./pipeline.sh jenkins build      # Re-run build → test → deploy in Jenkins
 ./pipeline.sh validate           # Validate config and pipeline structure
-./pipeline.sh jenkins up         # Start Jenkins (Docker)
+./pipeline.sh jenkins up         # Start Jenkins (Docker/Podman)
 ./pipeline.sh jenkins down       # Stop Jenkins
-./pipeline.sh sample run         # Start sample project
-./pipeline.sh test unit          # Unit tests (pytest)
-./pipeline.sh test e2e           # E2E tests (Playwright)
-./pipeline.sh pipeline dry-run   # Validate pipeline files
+./pipeline.sh demo stop          # Stop deployed demo app
+./pipeline.sh pipeline run       # Local pipeline without Jenkins
 ./pipeline.sh help               # Full command list
 ```
 

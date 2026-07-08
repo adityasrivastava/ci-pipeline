@@ -4,14 +4,13 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ENV_FILE="${ROOT_DIR}/config/.env"
 
-if command -v docker >/dev/null 2>&1; then
-  COMPOSE_CMD=(docker compose)
-elif command -v podman >/dev/null 2>&1; then
-  COMPOSE_CMD=(podman compose)
-else
+# shellcheck source=scripts/lib/container.sh
+source "${ROOT_DIR}/scripts/lib/container.sh"
+
+[[ -n "${CONTAINER_RUNTIME:-}" ]] || {
   echo "[e2e] ERROR: docker or podman required" >&2
   exit 1
-fi
+}
 
 # shellcheck source=/dev/null
 [[ -f "${ENV_FILE}" ]] && source "${ENV_FILE}"

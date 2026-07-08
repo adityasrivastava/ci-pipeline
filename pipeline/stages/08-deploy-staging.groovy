@@ -1,17 +1,19 @@
 return {
     echo '=== Stage: Deploy Staging ==='
-    def projectDir = "${WORKSPACE}/sample-project"
+    def projectDir = "${WORKSPACE}/${env.PROJECT_ROOT_DIR ?: 'demo-project'}"
+    def composeProject = "${env.PROJECT_NAME ?: 'demo-project'}-staging"
+    def ctr = env.CONTAINER_CMD ?: 'docker'
 
     dir(projectDir) {
-        sh '''
-            export COMPOSE_PROJECT_NAME=sample-staging
-            docker compose -f docker-compose.yml -p sample-staging down --remove-orphans 2>/dev/null || true
-            docker compose -f docker-compose.yml -p sample-staging up -d --build
-            sleep 10
-            docker compose -p sample-staging ps
-        '''
+        sh """
+            export COMPOSE_PROJECT_NAME=${composeProject}
+            ${ctr} compose -f docker-compose.yml -p ${composeProject} down --remove-orphans 2>/dev/null || true
+            ${ctr} compose -f docker-compose.yml -p ${composeProject} up -d --build
+            sleep 5
+            ${ctr} compose -p ${composeProject} ps
+        """
     }
 
-    env.STAGING_URL = "http://localhost:${env.UI_PORT ?: '4200'}"
+    env.STAGING_URL = env.E2E_API_URL ?: "http://localhost:${env.API_PORT ?: '8080'}"
     echo "Deployed to staging: ${env.STAGING_URL}"
 }

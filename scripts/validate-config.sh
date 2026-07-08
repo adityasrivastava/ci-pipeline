@@ -5,13 +5,8 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CONFIG_DIR="${ROOT_DIR}/config"
 ERRORS=0
 
-if command -v docker >/dev/null 2>&1; then
-  COMPOSE_BIN="docker"
-elif command -v podman >/dev/null 2>&1; then
-  COMPOSE_BIN="podman"
-else
-  COMPOSE_BIN=""
-fi
+# shellcheck source=scripts/lib/container.sh
+source "${ROOT_DIR}/scripts/lib/container.sh"
 
 log() { echo "[validate] $*"; }
 fail() { log "FAIL: $*"; ERRORS=$((ERRORS + 1)); }
@@ -34,7 +29,11 @@ else
   log "OK: ${STAGE_COUNT} stage files found"
 fi
 
-[[ -n "${COMPOSE_BIN}" ]] || fail "Docker or Podman not installed"
+if [[ -n "${CONTAINER_RUNTIME:-}" ]]; then
+  log "OK: container runtime (${CONTAINER_RUNTIME})"
+else
+  fail "Docker or Podman not installed"
+fi
 
 if [[ "${ERRORS}" -gt 0 ]]; then
   log "Validation failed with ${ERRORS} error(s)"

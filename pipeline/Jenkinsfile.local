@@ -1,0 +1,234 @@
+// Local demo pipeline — no Git SCM required.
+// Project files are mounted at /workspace/ci-pipeline inside Jenkins containers.
+pipeline {
+    agent { label 'built-in' }
+
+    options {
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+        timestamps()
+        timeout(time: 60, unit: 'MINUTES')
+        disableConcurrentBuilds()
+    }
+
+    environment {
+        PROJECT_ROOT = '/workspace/ci-pipeline'
+        CONFIG_FILE = "${PROJECT_ROOT}/config/pipeline.config.yml"
+        ENV_FILE = "${PROJECT_ROOT}/config/.env"
+        DOCKER_REGISTRY = "${env.DOCKER_REGISTRY ?: 'ghcr.io/myorg'}"
+        IMAGE_TAG = "${env.BUILD_NUMBER ?: 'latest'}"
+        PROJECT_NAME = "${env.PROJECT_NAME ?: 'demo-project'}"
+    }
+
+    stages {
+        stage('Prepare Local Project') {
+            steps {
+                script {
+                    if (!fileExists(env.PROJECT_ROOT)) {
+                        error "Mounted project not found at ${env.PROJECT_ROOT}. Restart Jenkins: ./pipeline.sh jenkins up"
+                    }
+                    sh '''
+                        set -e
+                        rm -rf "${WORKSPACE:?}"/*
+                        mkdir -p "${WORKSPACE}/reports"
+                        tar -C "${PROJECT_ROOT}" \
+                            --exclude='.git' \
+                            --exclude='**/node_modules' \
+                            --exclude='**/.pytest_cache' \
+                            --exclude='**/__pycache__' \
+                            -cf - . | tar -C "${WORKSPACE}" -xf -
+                        echo "Local demo workspace ready (no Git checkout)"
+                    '''
+                    env.CONFIG_FILE = "${WORKSPACE}/config/pipeline.config.yml"
+                    env.ENV_FILE = "${WORKSPACE}/config/.env"
+                }
+            }
+        }
+
+        stage('Load Configuration') {
+            steps {
+                script {
+                    applyProjectConfig()
+                    detectContainerRuntime()
+                    def configText = fileExists(env.CONFIG_FILE) ? readFile(env.CONFIG_FILE) : ''
+                    env.PIPELINE_CONFIG = configText
+                    echo "Pipeline configuration loaded from ${env.CONFIG_FILE}"
+                    echo "Project: ${env.PROJECT_ROOT_DIR} (services: ${env.PROJECT_SERVICES})"
+                }
+            }
+        }
+
+        stage('Build') {
+            when { expression { isStageEnabled('build') } }
+            steps {
+                script { loadStage('01-build').call() }
+            }
+        }
+
+        stage('Unit Tests') {
+            when { expression { isStageEnabled('unit_tests') } }
+            steps {
+                script { loadStage('02-unit-tests').call() }
+            }
+        }
+
+        stage('Code Quality') {
+            when { expression { isStageEnabled('code_quality') } }
+            steps {
+                script { loadStage('03-code-quality').call() }
+            }
+        }
+
+        stage('Security Scan') {
+            when { expression { isStageEnabled('security_scan') } }
+            steps {
+                script { loadStage('04-security-scan').call() }
+            }
+        }
+
+        stage('Package & Push') {
+            when { expression { isStageEnabled('package') } }
+            steps {
+                script { loadStage('05-package').call() }
+            }
+        }
+
+        stage('Deploy Dev') {
+            when { expression { isStageEnabled('deploy_dev') } }
+            steps {
+                script { loadStage('06-deploy-dev').call() }
+            }
+        }
+
+        stage('Integration Tests') {
+            when { expression { isStageEnabled('integration') } }
+            steps {
+                script { loadStage('07-integration-tests').call() }
+            }
+        }
+
+        stage('Deploy Staging') {
+            when { expression { isStageEnabled('deploy_staging') } }
+            steps {
+                script { loadStage('08-deploy-staging').call() }
+            }
+        }
+
+        stage('E2E Tests') {
+            when { expression { isStageEnabled('e2e_tests') } }
+            steps {
+                script { loadStage('09-e2e-tests').call() }
+            }
+        }
+
+        stage('DAST') {
+            when { expression { isStageEnabled('dast') } }
+            steps {
+                script { loadStage('10-dast').call() }
+            }
+        }
+
+        stage('Deploy Prod') {
+            when { expression { isStageEnabled('deploy_prod') } }
+            steps {
+                script { loadStage('11-deploy-prod').call() }
+            }
+        }
+
+        stage('Smoke Tests') {
+            when { expression { isStageEnabled('smoke_tests') } }
+            steps {
+                script { loadStage('12-smoke-tests').call() }
+            }
+        }
+    }
+
+    post {
+        always {
+            script {
+                if (isStageEnabled('notify')) {
+                    loadStage('13-notify').call()
+                }
+            }
+        }
+        success {
+            echo 'Local demo pipeline completed successfully.'
+        }
+        failure {
+            echo 'Pipeline failed. Check stage logs for details.'
+        }
+    }
+}
+
+def detectContainerRuntime() {
+    def detector = "${WORKSPACE}/scripts/lib/detect-container-runtime.sh"
+    def out
+    if (fileExists(detector)) {
+        out = sh(script: "bash '${detector}'", returnStdout: true).trim()
+    } else {
+        out = sh(
+            script: '''
+                set -e
+                try_sock() {
+                    local sock="$1"
+                    export DOCKER_HOST="unix://${sock}"
+                    if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+                        echo "docker|${sock}"
+                        return 0
+                    fi
+                    if command -v podman >/dev/null 2>&1 && podman --url "unix://${sock}" info >/dev/null 2>&1; then
+                        echo "podman|${sock}"
+                        return 0
+                    fi
+                    return 1
+                }
+                for sock in /var/run/docker.sock /run/podman/podman.sock /run/user/501/podman/podman.sock; do
+                    try_sock "${sock}" && exit 0
+                done
+                echo "ERROR: Cannot reach container socket" >&2
+                exit 1
+            ''',
+            returnStdout: true
+        ).trim()
+    }
+    def parts = out.split('\\|', 2)
+    env.CONTAINER_CMD = parts[0]
+    env.CONTAINER_SOCK = parts.length > 1 ? parts[1] : '/var/run/docker.sock'
+    env.DOCKER_HOST = "unix://${env.CONTAINER_SOCK}"
+    echo "Container runtime: ${env.CONTAINER_CMD} (DOCKER_HOST=${env.DOCKER_HOST})"
+}
+
+def applyProjectConfig() {
+    def configFile = env.CONFIG_FILE ?: "${WORKSPACE}/config/pipeline.config.yml"
+    if (!fileExists(configFile)) {
+        env.PROJECT_ROOT_DIR = 'demo-project'
+        env.PROJECT_SERVICES = 'api'
+        return
+    }
+    def config = readYaml file: configFile
+    env.PROJECT_ROOT_DIR = config?.project?.root ?: config?.project?.name ?: 'demo-project'
+    def services = config?.stages?.build?.services ?: ['api']
+    env.PROJECT_SERVICES = services.join(',')
+}
+
+def isStageEnabled(String stageName) {
+    def configFile = env.CONFIG_FILE ?: "${WORKSPACE}/config/pipeline.config.yml"
+    if (!fileExists(configFile)) {
+        echo "Config file not found, defaulting stage '${stageName}' to enabled"
+        return true
+    }
+    def config = readYaml file: configFile
+    def stage = config?.stages?."${stageName}"
+    if (stage == null) {
+        echo "Stage '${stageName}' not in config, defaulting to enabled"
+        return true
+    }
+    return stage.enabled != false
+}
+
+def loadStage(String stageFile) {
+    def stagePath = "${WORKSPACE}/pipeline/stages/${stageFile}.groovy"
+    if (!fileExists(stagePath)) {
+        error "Stage file not found: ${stagePath}"
+    }
+    return evaluate(readFile(stagePath))
+}

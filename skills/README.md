@@ -29,6 +29,7 @@ Cursor (`@skills/universal/SKILL-*.md`), VS Code + GitHub Copilot (`#file`), Cla
 | GHA → Jenkins | [SKILL-gh-actions-to-jenkins.md](universal/SKILL-gh-actions-to-jenkins.md) | Migrating GitHub Actions workflows to this framework |
 | Jenkins → GHA | [SKILL-jenkins-to-gh-actions.md](universal/SKILL-jenkins-to-gh-actions.md) | Exporting pipeline to GitHub Actions |
 | Add stage | [SKILL-add-stage.md](universal/SKILL-add-stage.md) | Creating a new `pipeline/stages/*.groovy` module |
+| Remove stage | [SKILL-remove-stage.md](universal/SKILL-remove-stage.md) | Disabling or permanently deleting a pipeline stage |
 | Upgrade stage | [SKILL-upgrade-stage.md](universal/SKILL-upgrade-stage.md) | Bumping tool versions or changing stage behavior |
 | Security scan | [SKILL-security-scan.md](universal/SKILL-security-scan.md) | Configuring Semgrep, Trivy, Dependency-Check, ZAP |
 | Playwright E2E | [SKILL-e2e-playwright.md](universal/SKILL-e2e-playwright.md) | Setting up browser E2E tests in the pipeline |

@@ -1,6 +1,6 @@
 return {
     echo '=== Stage: E2E Tests (Playwright) ==='
-    def projectDir = "${WORKSPACE}/sample-project/ui"
+    def projectDir = "${WORKSPACE}/${env.PROJECT_ROOT_DIR ?: 'demo-project'}/ui"
     def baseUrl = env.E2E_BASE_URL ?: 'http://localhost:4200'
 
     dir(projectDir) {

@@ -9,7 +9,7 @@ services:
       - "${JENKINS_AGENT_PORT:-50000}:50000"
     volumes:
       - jenkins_home:/var/jenkins_home
-      - /var/run/docker.sock:/var/run/docker.sock
+      - ${CONTAINER_SOCK:-/var/run/docker.sock}:/var/run/docker.sock
       - ..:/workspace/ci-pipeline:ro
       - ../config:/config:ro
       - ../pipeline:/pipeline:ro
@@ -18,11 +18,14 @@ services:
       - JENKINS_ADMIN_USER=${JENKINS_ADMIN_USER:-admin}
       - JENKINS_ADMIN_PASSWORD=${JENKINS_ADMIN_PASSWORD:-changeme}
       - JENKINS_URL=${JENKINS_URL:-http://localhost:8080}
+      - DOCKER_HOST=unix:///var/run/docker.sock
       - DOCKER_REGISTRY_TOKEN=${DOCKER_REGISTRY_TOKEN:-}
       - SONAR_TOKEN=${SONAR_TOKEN:-}
       - SLACK_WEBHOOK_URL=${SLACK_WEBHOOK_URL:-}
     env_file:
       - ../config/.env
+    security_opt:
+      - label=disable
     restart: unless-stopped
     networks:
       - pipeline-net
@@ -37,11 +40,15 @@ services:
       - JENKINS_AGENT_NAME=${JENKINS_AGENT_NAME:-docker-agent}
       - JENKINS_SECRET=${JENKINS_AGENT_SECRET:-}
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
+      - ${CONTAINER_SOCK:-/var/run/docker.sock}:/var/run/docker.sock
       - ..:/workspace/ci-pipeline:ro
       - agent_workspace:/home/jenkins/agent
+    security_opt:
+      - label=disable
     networks:
       - pipeline-net
+    profiles:
+      - agent
     restart: unless-stopped
 
   sonarqube:

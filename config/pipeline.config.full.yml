@@ -1,0 +1,106 @@
+# =============================================================================
+# Full pipeline profile — sample-project (polyglot: 2 APIs + Angular UI)
+# Use for production-like demos. Expect ~15–25 min per run.
+# Activate: cp config/pipeline.config.full.yml config/pipeline.config.yml
+# =============================================================================
+
+project:
+  name: sample-project
+  root: sample-project
+  language: polyglot
+  description: Enterprise pipeline framework sample
+
+stages:
+  checkout:
+    enabled: true
+    description: Checkout source code from SCM
+
+  build:
+    enabled: true
+    description: Build Docker images for all services
+    services:
+      - api-users
+      - api-products
+      - ui
+
+  unit_tests:
+    enabled: true
+    description: Run unit tests (pytest, Jest)
+    python_tool: pytest
+    node_tool: jest
+
+  code_quality:
+    enabled: true
+    description: Static analysis and code quality gates
+    tools:
+      - semgrep
+      - sonarqube
+    sonarqube:
+      enabled: true
+      quality_gate: true
+
+  security_scan:
+    enabled: true
+    description: SCA, SAST, and container vulnerability scanning
+    tools:
+      sast: semgrep
+      sca: owasp-dependency-check
+      container: trivy
+    fail_on_severity: HIGH
+
+  package:
+    enabled: true
+    description: Tag and push container images to registry
+    registry: ${DOCKER_REGISTRY}
+    sign_images: false
+
+  deploy_dev:
+    enabled: true
+    description: Deploy to development environment
+    environment: dev
+    method: docker-compose
+
+  integration:
+    enabled: true
+    description: API integration and smoke tests against dev
+    tool: pytest
+
+  deploy_staging:
+    enabled: true
+    description: Deploy to staging environment
+    environment: staging
+    method: docker-compose
+
+  e2e_tests:
+    enabled: true
+    description: End-to-end browser tests
+    tool: playwright
+    browser: chromium
+
+  dast:
+    enabled: false
+    description: Dynamic application security testing (enable for regulated projects)
+    tool: owasp-zap
+
+  deploy_prod:
+    enabled: true
+    description: Deploy to production
+    environment: prod
+    strategy: rolling
+    require_approval: true
+
+  smoke_tests:
+    enabled: false
+    description: Post-deploy health checks
+    endpoints:
+      - /health
+      - /api/users
+      - /api/products
+
+  notify:
+    enabled: true
+    description: Send pipeline result notifications
+    channels:
+      - slack
+    on_success: false
+    on_failure: true

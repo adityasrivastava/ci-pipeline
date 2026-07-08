@@ -1,36 +1,36 @@
 #!/usr/bin/env bash
-# End-to-end demo of the Enterprise CI/CD pipeline framework.
-# Runs validation, pipeline dry-run, tests, and (when Docker is available)
-# the sample polyglot stack.
+# Jenkins-centric demo: start Jenkins, seed the demo job, run build → test → deploy pipeline.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ENV_FILE="${ROOT_DIR}/config/.env"
 PIPELINE="${ROOT_DIR}/pipeline.sh"
 
-WITH_JENKINS=false
-WITH_E2E=false
+# shellcheck source=scripts/lib/container.sh
+source "${ROOT_DIR}/scripts/lib/container.sh"
+
 QUICK_ONLY=false
-SKIP_SAMPLE=false
+NO_BUILD=false
+WITH_E2E=false
 
 usage() {
   cat <<'EOF'
-Enterprise CI/CD Pipeline — interactive demo
+Enterprise CI/CD Pipeline — Jenkins demo
+
+Runs the build → test → deploy pipeline inside Jenkins (not locally).
 
 Usage: ./scripts/run-demo.sh [options]
 
 Options:
-  --quick          Offline only: validate, dry-run, unit tests (no Docker)
-  --with-jenkins   Start Jenkins if not already running (requires Docker)
-  --with-e2e       Run Playwright E2E tests (implies sample stack)
-  --skip-sample    Skip starting the sample Docker stack
-  -h, --help       Show this help
+  --quick       Offline only: validate, dry-run, unit tests (no Jenkins)
+  --no-build    Start Jenkins and seed job only; do not trigger a build
+  --with-e2e    After Jenkins pipeline, run Playwright E2E (sample stack)
+  -h, --help    Show this help
 
 Examples:
-  ./scripts/run-demo.sh                    # Standard demo (tests + sample stack)
-  ./scripts/run-demo.sh --quick            # Fast demo without Docker
-  ./scripts/run-demo.sh --with-jenkins     # Full demo including Jenkins UI
-  ./scripts/run-demo.sh --with-e2e         # Include browser E2E tests
+  ./scripts/run-demo.sh              # Full Jenkins demo (recommended)
+  ./scripts/run-demo.sh --quick      # Fast validation without containers
+  ./scripts/run-demo.sh --no-build     # Open Jenkins UI and click Build Now
 
 Equivalent: ./pipeline.sh demo [options]
 EOF
@@ -38,12 +38,11 @@ EOF
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --quick)        QUICK_ONLY=true; shift ;;
-    --with-jenkins) WITH_JENKINS=true; shift ;;
-    --with-e2e)     WITH_E2E=true; shift ;;
-    --skip-sample)  SKIP_SAMPLE=true; shift ;;
-    -h|--help)      usage; exit 0 ;;
-    *)              echo "[demo] Unknown option: $1" >&2; usage; exit 1 ;;
+    --quick)     QUICK_ONLY=true; shift ;;
+    --no-build)  NO_BUILD=true; shift ;;
+    --with-e2e)  WITH_E2E=true; shift ;;
+    -h|--help)   usage; exit 0 ;;
+    *)           echo "[demo] Unknown option: $1" >&2; usage; exit 1 ;;
   esac
 done
 
@@ -51,16 +50,15 @@ done
 [[ -f "${ENV_FILE}" ]] && source "${ENV_FILE}"
 
 STEP=0
-TOTAL_STEPS=4
+TOTAL_STEPS=5
 $QUICK_ONLY && TOTAL_STEPS=3
-$WITH_JENKINS && TOTAL_STEPS=$((TOTAL_STEPS + 1))
-[[ "${SKIP_SAMPLE}" == "false" && "${QUICK_ONLY}" == "false" ]] && TOTAL_STEPS=$((TOTAL_STEPS + 1))
+$NO_BUILD && TOTAL_STEPS=2
 $WITH_E2E && TOTAL_STEPS=$((TOTAL_STEPS + 1))
 
 banner() {
   echo ""
   echo "══════════════════════════════════════════════════════════════"
-  echo "  Enterprise CI/CD Pipeline — Demo"
+  echo "  Enterprise CI/CD Pipeline — Jenkins Demo"
   echo "══════════════════════════════════════════════════════════════"
   echo ""
 }
@@ -72,14 +70,8 @@ step() {
   echo ""
 }
 
-has_compose() {
-  if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
-    return 0
-  fi
-  if command -v podman >/dev/null 2>&1 && podman info >/dev/null 2>&1; then
-    return 0
-  fi
-  return 1
+has_runtime() {
+  [[ -n "${CONTAINER_RUNTIME:-}" ]]
 }
 
 jenkins_ready() {
@@ -97,41 +89,40 @@ wait_for_url() {
     fi
     sleep 2
   done
-  echo "[demo] ERROR: ${label} did not become ready at ${url}" >&2
+  echo "[demo] WARN: ${label} not ready at ${url}" >&2
   return 1
 }
 
 summary() {
   local jenkins_port="${JENKINS_PORT:-8080}"
-  local ui_port="${UI_PORT:-4200}"
-  local users_port="${API_USERS_PORT:-8001}"
-  local products_port="${API_PRODUCTS_PORT:-8002}"
+  local job="${PROJECT_NAME:-demo-project}"
+  local api_port="${API_PORT:-8090}"
 
   echo ""
   echo "══════════════════════════════════════════════════════════════"
   echo "  Demo complete"
   echo "══════════════════════════════════════════════════════════════"
   echo ""
-  echo "  Pipeline stages : config/pipeline.config.yml (14 modular stages)"
-  echo "  Jenkinsfile     : pipeline/Jenkinsfile"
+  echo "  Pipeline (Jenkins)  build → unit tests → deploy dev"
+  echo "  Config              config/pipeline.config.yml"
+  echo "  Jenkinsfile         pipeline/Jenkinsfile.local"
   echo ""
   if jenkins_ready 2>/dev/null; then
-    echo "  Jenkins UI        http://localhost:${jenkins_port}"
-    echo "  Login             ${JENKINS_ADMIN_USER:-admin} / (see config/.env)"
+    echo "  Jenkins UI          http://localhost:${jenkins_port}"
+    echo "  Demo job            http://localhost:${jenkins_port}/job/${job}/"
+    echo "  Login               ${JENKINS_ADMIN_USER:-admin} / (see config/.env)"
     echo ""
   fi
-  if [[ "${SKIP_SAMPLE}" == "false" && "${QUICK_ONLY}" == "false" ]] && has_compose; then
-    echo "  Sample UI         http://localhost:${ui_port}"
-    echo "  Users API         http://localhost:${users_port}/api/users"
-    echo "  Products API      http://localhost:${products_port}/api/products"
+  if [[ "${QUICK_ONLY}" == "false" && "${NO_BUILD}" == "false" ]] && has_runtime; then
+    echo "  Deployed API        http://localhost:${api_port}/api/items"
+    echo "  Health              http://localhost:${api_port}/health"
     echo ""
   fi
   echo "  Useful commands:"
-  echo "    ./pipeline.sh validate"
-  echo "    ./pipeline.sh pipeline dry-run"
-  echo "    ./pipeline.sh test unit|integration|e2e"
-  echo "    ./pipeline.sh sample run|stop"
-  echo "    ./pipeline.sh jenkins up|down|logs"
+  echo "    ./pipeline.sh jenkins build     # re-run pipeline in Jenkins"
+  echo "    ./pipeline.sh jenkins logs      # tail Jenkins output"
+  echo "    ./pipeline.sh demo stop         # stop deployed demo app"
+  echo "    ./pipeline.sh teardown          # stop everything"
   echo ""
 }
 
@@ -141,44 +132,52 @@ step "Validate configuration and pipeline structure"
 "${PIPELINE}" validate
 "${PIPELINE}" pipeline dry-run
 
-step "Run unit tests (pytest — mirrors unit_tests stage)"
-"${PIPELINE}" test unit
+if [[ "${NO_BUILD}" == "false" ]]; then
+  step "Run unit tests locally (sanity check before Jenkins)"
+  "${PIPELINE}" test unit
+fi
 
 if [[ "${QUICK_ONLY}" == "true" ]]; then
   summary
   exit 0
 fi
 
-has_compose || {
-  echo "[demo] Docker/Podman not found — skipping sample stack and Jenkins."
-  echo "[demo] Re-run with Docker running for the full experience."
+has_runtime || {
+  echo "[demo] Docker/Podman not found — cannot run Jenkins demo."
+  echo "[demo] Re-run with a container runtime, or use --quick for offline validation."
   summary
-  exit 0
+  exit 1
 }
 
-if [[ "${WITH_JENKINS}" == "true" ]]; then
-  step "Start Jenkins (mirrors CI controller setup)"
-  if jenkins_ready; then
-    echo "[demo] Jenkins already running at http://localhost:${JENKINS_PORT:-8080}"
-  else
-    "${PIPELINE}" jenkins up
-    wait_for_url "http://localhost:${JENKINS_PORT:-8080}/login" "Jenkins"
-  fi
+step "Start Jenkins and seed demo pipeline job"
+if jenkins_ready; then
+  echo "[demo] Jenkins already running at http://localhost:${JENKINS_PORT:-8080}"
+else
+  "${PIPELINE}" jenkins up
+  wait_for_url "http://localhost:${JENKINS_PORT:-8080}/login" "Jenkins" 60
+fi
+"${PIPELINE}" jenkins seed
+
+if [[ "${NO_BUILD}" == "true" ]]; then
+  echo ""
+  echo "[demo] Jenkins is ready. Open the job and click 'Build Now':"
+  echo "  http://localhost:${JENKINS_PORT:-8080}/job/${PROJECT_NAME:-demo-project}/"
+  summary
+  exit 0
 fi
 
-if [[ "${SKIP_SAMPLE}" == "false" ]]; then
-  step "Start sample project (Angular UI + 2 FastAPI services)"
-  "${PIPELINE}" sample run
-  wait_for_url "http://localhost:${API_USERS_PORT:-8001}/health" "Users API"
-  wait_for_url "http://localhost:${API_PRODUCTS_PORT:-8002}/health" "Products API"
-  wait_for_url "http://localhost:${UI_PORT:-4200}" "Angular UI" 45
+step "Run Jenkins pipeline (build → test → deploy)"
+"${PIPELINE}" jenkins build
 
-  step "Run integration tests (mirrors integration stage)"
-  "${PIPELINE}" test integration
-fi
+step "Verify deployed application"
+wait_for_url "http://localhost:${API_PORT:-8090}/health" "Demo API" 20 || true
+curl -sf "http://localhost:${API_PORT:-8090}/health" | grep -q '"status":"ok"' 2>/dev/null \
+  && echo "[demo] Health check passed" \
+  || echo "[demo] WARN: API not reachable yet — check Jenkins deploy stage logs"
 
 if [[ "${WITH_E2E}" == "true" ]]; then
-  step "Run E2E tests (Playwright — mirrors e2e_tests stage)"
+  step "Run E2E tests (Playwright — sample stack)"
+  "${PIPELINE}" sample run
   "${PIPELINE}" test e2e
 fi
 

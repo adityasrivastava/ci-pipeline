@@ -1,8 +1,10 @@
 return {
     echo '=== Stage: Security Scan ==='
-    def projectDir = "${WORKSPACE}/sample-project"
-    def services = ['api-users', 'api-products', 'ui']
+    def projectDir = "${WORKSPACE}/${env.PROJECT_ROOT_DIR ?: 'demo-project'}"
+    def services = (env.PROJECT_SERVICES ?: 'api').split(',').collect { it.trim() }.findAll { it }
     def severity = env.TRIVY_SEVERITY ?: 'HIGH,CRITICAL'
+    def ctr = env.CONTAINER_CMD ?: 'docker'
+    def sock = env.CONTAINER_SOCK ?: '/var/run/docker.sock'
 
     services.each { service ->
         sh """
@@ -10,7 +12,7 @@ return {
                 trivy image --severity ${severity} --exit-code 0 \
                     ${env.DOCKER_REGISTRY}/${env.PROJECT_NAME}-${service}:${env.IMAGE_TAG} || true
             else
-                docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+                ${ctr} run --rm -v ${sock}:/var/run/docker.sock \
                     aquasec/trivy image --severity ${severity} --exit-code 0 \
                     ${env.DOCKER_REGISTRY}/${env.PROJECT_NAME}-${service}:${env.IMAGE_TAG} || true
             fi

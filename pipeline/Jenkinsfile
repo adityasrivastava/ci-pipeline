@@ -13,16 +13,19 @@ pipeline {
         ENV_FILE = "${WORKSPACE}/config/.env"
         DOCKER_REGISTRY = "${env.DOCKER_REGISTRY ?: 'ghcr.io/myorg'}"
         IMAGE_TAG = "${env.BUILD_NUMBER ?: 'latest'}"
-        PROJECT_NAME = "${env.PROJECT_NAME ?: 'sample-project'}"
+        PROJECT_NAME = "${env.PROJECT_NAME ?: 'demo-project'}"
     }
 
     stages {
         stage('Load Configuration') {
             steps {
                 script {
+                    applyProjectConfig()
+                    detectContainerRuntime()
                     def configText = fileExists(env.CONFIG_FILE) ? readFile(env.CONFIG_FILE) : ''
                     env.PIPELINE_CONFIG = configText
                     echo "Pipeline configuration loaded from ${env.CONFIG_FILE}"
+                    echo "Project: ${env.PROJECT_ROOT_DIR} (services: ${env.PROJECT_SERVICES})"
                 }
             }
         }
@@ -134,6 +137,57 @@ pipeline {
             echo 'Pipeline failed. Check stage logs for details.'
         }
     }
+}
+
+def detectContainerRuntime() {
+    def detector = "${WORKSPACE}/scripts/lib/detect-container-runtime.sh"
+    def out
+    if (fileExists(detector)) {
+        out = sh(script: "bash '${detector}'", returnStdout: true).trim()
+    } else {
+        out = sh(
+            script: '''
+                set -e
+                try_sock() {
+                    local sock="$1"
+                    export DOCKER_HOST="unix://${sock}"
+                    if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+                        echo "docker|${sock}"
+                        return 0
+                    fi
+                    if command -v podman >/dev/null 2>&1 && podman --url "unix://${sock}" info >/dev/null 2>&1; then
+                        echo "podman|${sock}"
+                        return 0
+                    fi
+                    return 1
+                }
+                for sock in /var/run/docker.sock /run/podman/podman.sock /run/user/501/podman/podman.sock; do
+                    try_sock "${sock}" && exit 0
+                done
+                echo "ERROR: Cannot reach container socket" >&2
+                exit 1
+            ''',
+            returnStdout: true
+        ).trim()
+    }
+    def parts = out.split('\\|', 2)
+    env.CONTAINER_CMD = parts[0]
+    env.CONTAINER_SOCK = parts.length > 1 ? parts[1] : '/var/run/docker.sock'
+    env.DOCKER_HOST = "unix://${env.CONTAINER_SOCK}"
+    echo "Container runtime: ${env.CONTAINER_CMD} (DOCKER_HOST=${env.DOCKER_HOST})"
+}
+
+def applyProjectConfig() {
+    def configFile = env.CONFIG_FILE ?: "${WORKSPACE}/config/pipeline.config.yml"
+    if (!fileExists(configFile)) {
+        env.PROJECT_ROOT_DIR = 'demo-project'
+        env.PROJECT_SERVICES = 'api'
+        return
+    }
+    def config = readYaml file: configFile
+    env.PROJECT_ROOT_DIR = config?.project?.root ?: config?.project?.name ?: 'demo-project'
+    def services = config?.stages?.build?.services ?: ['api']
+    env.PROJECT_SERVICES = services.join(',')
 }
 
 def isStageEnabled(String stageName) {

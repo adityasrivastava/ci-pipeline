@@ -1,6 +1,6 @@
 jenkins:
   systemMessage: "Enterprise CI/CD Pipeline Framework"
-  numExecutors: 0
+  numExecutors: 2
   mode: EXCLUSIVE
   securityRealm:
     local:
@@ -37,32 +37,5 @@ unclassified:
     url: "${JENKINS_URL:-http://localhost:8080}/"
   timestamper:
     allPipelines: true
-  globalLibraries:
-    libraries:
-      - name: "pipeline-shared-lib"
-        defaultVersion: "main"
-        retriever:
-          modernSCM:
-            scm:
-              git:
-                remote: "${GIT_REMOTE:-}"
 
-jobs:
-  - script: >
-      pipelineJob('sample-project') {
-        description('Sample project pipeline - Python APIs + Angular UI')
-        definition {
-          cpsScm {
-            scm {
-              git {
-                remote { url('.') }
-                branches('*/main', '*/develop')
-              }
-            }
-            scriptPath('sample-project/Jenkinsfile')
-          }
-        }
-        triggers {
-          scm('H/5 * * * *')
-        }
-      }
+# Jobs are seeded by scripts/seed-local-demo-job.sh (no Git required for local demo).

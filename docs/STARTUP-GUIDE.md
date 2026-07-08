@@ -50,17 +50,18 @@ flowchart LR
   D --> E[Create Pipeline job]
 ```
 
-## Step 4: Run sample project
+## Step 4: Run demo project (fast — recommended)
 
 ```bash
-./pipeline.sh sample run
+./pipeline.sh demo run
 ```
 
 | Service | URL |
 |---------|-----|
-| Angular UI | http://localhost:4200 |
-| Users API | http://localhost:8001/api/users |
-| Products API | http://localhost:8002/api/products |
+| Demo API | http://localhost:8090/api/items |
+| Health | http://localhost:8090/health |
+
+For the full polyglot stack (Angular + 2 APIs), use `./pipeline.sh sample run` with `config/pipeline.config.full.yml`. See [DEMO-PERFORMANCE.md](DEMO-PERFORMANCE.md) for timing details.
 
 ## Step 5: Run tests locally
 
@@ -83,9 +84,29 @@ stages:
 
 ## Step 7: Create Jenkins Pipeline job
 
+### Local demo (no Git) — recommended
+
+Jenkins mounts this project at `/workspace/ci-pipeline`. No Git remote or SCM setup needed.
+
+```bash
+./pipeline.sh jenkins seed
+```
+
+Then open http://localhost:8080/job/demo-project/ and click **Build Now**.
+
+**Manual UI setup** (if seed fails):
+
+1. Jenkins → **New Item** → name: `sample-project` → type: **Pipeline** → OK
+2. Under **Pipeline**:
+   - **Definition:** `Pipeline script` (not "Pipeline script from SCM")
+   - **Script:** paste contents of `pipeline/Jenkinsfile.local`
+3. **Save** → **Build Now**
+
+### Git-based setup (production)
+
 1. Jenkins → New Item → Pipeline → `sample-project`
 2. Pipeline script from SCM → Git
-3. Script Path: `sample-project/Jenkinsfile`
+3. Script Path: `pipeline/Jenkinsfile`
 4. Build Now
 
 ## Using existing Jenkins

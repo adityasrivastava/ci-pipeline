@@ -1,13 +1,14 @@
 return {
     echo '=== Stage: Code Quality ==='
-    def projectDir = "${WORKSPACE}/sample-project"
+    def projectDir = "${WORKSPACE}/${env.PROJECT_ROOT_DIR ?: 'demo-project'}"
+    def ctr = env.CONTAINER_CMD ?: 'docker'
 
     sh """
         if command -v semgrep >/dev/null 2>&1; then
             semgrep scan --config p/default --json -o semgrep-report.json ${projectDir}/ || true
             echo 'Semgrep scan completed'
         else
-            docker run --rm -v ${WORKSPACE}:/src returntocorp/semgrep semgrep scan --config p/default /src/sample-project/ || true
+            ${ctr} run --rm -v ${WORKSPACE}:/src returntocorp/semgrep semgrep scan --config p/default /src/${env.PROJECT_ROOT_DIR ?: 'demo-project'}/ || true
         fi
     """
 

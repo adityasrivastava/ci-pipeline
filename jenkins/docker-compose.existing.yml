@@ -10,7 +10,7 @@ services:
       - JENKINS_AGENT_NAME=${JENKINS_AGENT_NAME:-docker-agent}
       - JENKINS_SECRET=${JENKINS_AGENT_SECRET}
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
+      - ${CONTAINER_SOCK:-/var/run/docker.sock}:/var/run/docker.sock
       - agent_workspace:/home/jenkins/agent
     restart: unless-stopped
 

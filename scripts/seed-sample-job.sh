@@ -46,7 +46,7 @@ wait_for_jenkins() {
 get_crumb() {
   curl -sf -u "${JENKINS_USER}:${JENKINS_PASS}" \
     "${JENKINS_URL}/crumbIssuer/api/json" \
-    | python3 -c "import json,sys; d=json.load(sys.stdin); print(d['crumbRequestField']+'='+d['crumb'])"
+    | python3 -c "import json,sys; d=json.load(sys.stdin); print(f\"{d['crumbRequestField']}:{d['crumb']}\")"
 }
 
 job_exists() {

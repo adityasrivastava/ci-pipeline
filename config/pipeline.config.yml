@@ -1,57 +1,41 @@
 # =============================================================================
-# Enterprise CI/CD Pipeline - Stage Configuration
-# Enable, disable, or remove stages per project needs.
-# Set enabled: false to skip a stage without deleting its module.
+# Demo pipeline profile — demo-project (single FastAPI service)
+# Optimized for fast demos (~2–3 min). For full stack, use pipeline.config.full.yml
 # =============================================================================
 
 project:
-  name: sample-project
-  language: polyglot
-  description: Enterprise pipeline framework sample
+  name: demo-project
+  root: demo-project
+  language: python
+  description: Lightweight demo app for fast CI/CD pipeline demos
 
 stages:
   checkout:
-    enabled: true
-    description: Checkout source code from SCM
+    enabled: false
+    description: Checkout source code from SCM (not used in local Jenkins demo)
 
   build:
     enabled: true
-    description: Build Docker images for all services
+    description: Build Docker image for the demo API
     services:
-      - api-users
-      - api-products
-      - ui
+      - api
 
   unit_tests:
     enabled: true
-    description: Run unit tests (pytest, Jest)
+    description: Run unit tests (pytest)
     python_tool: pytest
-    node_tool: jest
 
   code_quality:
-    enabled: true
-    description: Static analysis and code quality gates
-    tools:
-      - semgrep
-      - sonarqube
-    sonarqube:
-      enabled: true
-      quality_gate: true
+    enabled: false
+    description: Static analysis (disabled for fast demo — Semgrep + SonarQube add 3–5 min)
 
   security_scan:
-    enabled: true
-    description: SCA, SAST, and container vulnerability scanning
-    tools:
-      sast: semgrep
-      sca: owasp-dependency-check
-      container: trivy
-    fail_on_severity: HIGH
+    enabled: false
+    description: SCA/SAST/container scan (disabled for fast demo — Trivy on 3 images adds 5–10 min)
 
   package:
-    enabled: true
-    description: Tag and push container images to registry
-    registry: ${DOCKER_REGISTRY}
-    sign_images: false
+    enabled: false
+    description: Tag and push images (disabled for local demo — no registry needed)
 
   deploy_dev:
     enabled: true
@@ -60,47 +44,29 @@ stages:
     method: docker-compose
 
   integration:
-    enabled: true
-    description: API integration and smoke tests against dev
-    tool: pytest
+    enabled: false
+    description: API smoke tests against dev (enable after deploy_dev)
 
   deploy_staging:
-    enabled: true
-    description: Deploy to staging environment
-    environment: staging
-    method: docker-compose
+    enabled: false
+    description: Deploy to staging
 
   e2e_tests:
-    enabled: true
-    description: End-to-end browser tests
-    tool: playwright
-    browser: chromium
+    enabled: false
+    description: Browser tests (Playwright)
 
   dast:
     enabled: false
-    description: Dynamic application security testing (enable for regulated projects)
-    tool: owasp-zap
-  # Set enabled: true for production-regulated workloads
+    description: Dynamic application security testing
 
   deploy_prod:
-    enabled: true
+    enabled: false
     description: Deploy to production
-    environment: prod
-    strategy: rolling
-    require_approval: true
 
   smoke_tests:
-    enabled: true
-    description: Post-deploy health checks
-    endpoints:
-      - /health
-      - /api/users
-      - /api/products
+    enabled: false
+    description: Post-deploy health checks (included in pipeline run)
 
   notify:
-    enabled: true
+    enabled: false
     description: Send pipeline result notifications
-    channels:
-      - slack
-    on_success: false
-    on_failure: true

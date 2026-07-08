@@ -4,10 +4,17 @@ All commands run from the repository root. Primary entry point: `./pipeline.sh`.
 
 ## Primary CLI — pipeline.sh
 
-### Setup and validation
+### Setup, start, and teardown
 
 ```bash
 ./pipeline.sh setup              # First-time: copy .env, start Jenkins, seed job
+./pipeline.sh start              # Start Jenkins + seed job + demo app
+./pipeline.sh start jenkins      # Start Jenkins and seed demo job only
+./pipeline.sh start apps         # Start demo app only (uses PROJECT_ROOT)
+./pipeline.sh start sample       # Start full polyglot sample stack
+./pipeline.sh teardown           # Stop everything (removes volumes)
+./pipeline.sh teardown apps      # Stop apps only (keeps Jenkins)
+./pipeline.sh teardown jenkins   # Stop Jenkins only (keeps volumes)
 ./pipeline.sh validate           # Check config, Docker, stage files
 ./pipeline.sh help               # Show all commands
 ```
@@ -16,9 +23,26 @@ All commands run from the repository root. Primary entry point: `./pipeline.sh`.
 
 ```bash
 ./pipeline.sh jenkins up         # Start Jenkins controller (Docker mode)
-./pipeline.sh jenkins down       # Stop Jenkins stack
+./pipeline.sh jenkins down       # Stop Jenkins (keeps volumes/data)
+./pipeline.sh jenkins clean      # Stop Jenkins and remove volumes (full reset)
 ./pipeline.sh jenkins logs       # Tail Jenkins container logs
 ./pipeline.sh jenkins existing   # Connect agent to existing Jenkins instance
+./pipeline.sh jenkins seed       # Create local demo job (no Git)
+```
+
+### Teardown
+
+```bash
+./pipeline.sh teardown           # Stop everything: apps + deploy stacks + Jenkins (removes volumes)
+./pipeline.sh teardown apps      # Stop demo/sample/deploy stacks only (keeps Jenkins)
+./pipeline.sh teardown jenkins   # Stop Jenkins only (keeps volumes)
+```
+
+### Demo project
+
+```bash
+./pipeline.sh demo run           # Start lightweight demo API
+./pipeline.sh demo stop          # Stop demo stack
 ```
 
 ### Sample project
@@ -48,8 +72,14 @@ All commands run from the repository root. Primary entry point: `./pipeline.sh`.
 |-------------|--------------|
 | `make setup` | `./pipeline.sh setup` |
 | `make validate` | `./pipeline.sh validate` |
+| `make start` | `./pipeline.sh start` |
+| `make start-jenkins` | `./pipeline.sh start jenkins` |
+| `make start-apps` | `./pipeline.sh start apps` |
 | `make jenkins-up` | `./pipeline.sh jenkins up` |
 | `make jenkins-down` | `./pipeline.sh jenkins down` |
+| `make jenkins-clean` | `./pipeline.sh jenkins clean` |
+| `make teardown` | `./pipeline.sh teardown` |
+| `make teardown-apps` | `./pipeline.sh teardown apps` |
 | `make sample-run` | `./pipeline.sh sample run` |
 | `make sample-stop` | `./pipeline.sh sample stop` |
 | `make test-unit` | `./pipeline.sh test unit` |

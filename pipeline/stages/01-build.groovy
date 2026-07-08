@@ -1,13 +1,16 @@
 return {
     echo '=== Stage: Build ==='
-    def services = ['api-users', 'api-products', 'ui']
-    def projectDir = "${WORKSPACE}/sample-project"
+    def services = (env.PROJECT_SERVICES ?: 'api').split(',').collect { it.trim() }.findAll { it }
+    def projectDir = "${WORKSPACE}/${env.PROJECT_ROOT_DIR ?: 'demo-project'}"
+    def ctr = env.CONTAINER_CMD ?: 'docker'
+    def dockerHost = env.DOCKER_HOST ?: 'unix:///var/run/docker.sock'
 
     dir(projectDir) {
         services.each { service ->
-            echo "Building Docker image for ${service}..."
+            echo "Building image for ${service} (${ctr})..."
             sh """
-                docker build -t ${env.DOCKER_REGISTRY}/${env.PROJECT_NAME}-${service}:${env.IMAGE_TAG} \
+                export DOCKER_HOST="${dockerHost}"
+                ${ctr} build -t ${env.DOCKER_REGISTRY}/${env.PROJECT_NAME}-${service}:${env.IMAGE_TAG} \
                     -t ${env.DOCKER_REGISTRY}/${env.PROJECT_NAME}-${service}:latest \
                     ./${service}/
             """
