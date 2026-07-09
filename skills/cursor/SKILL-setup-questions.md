@@ -47,13 +47,18 @@ Proceed to file writes only after the user approves the plan (or for trivial sin
 
 ### 3. Apply Configuration
 
-1. Update `config/pipeline.config.yml` per universal skill stage key reference.
-2. Copy `config/.env.example` → `config/.env` if missing; fill registry and ports.
-3. Adjust `pipeline/Jenkinsfile` only if stage keys change.
+1. Create or verify `projects/<name>/` (from `projects/_template/` or user code).
+2. Update `config/pipeline.config.yml`: `project.name`, `project.root: projects/<name>`, stage toggles.
+3. Copy `config/.env.example` → `config/.env` if missing; set `PROJECT_NAME` and `PROJECT_ROOT=projects/<name>`.
+4. Or run `./pipeline.sh onboard <name>` after the project folder exists.
+5. Adjust `pipeline/Jenkinsfile` only if stage keys change.
+
+For the full workflow, prefer [SKILL-onboard-project.md](../universal/SKILL-onboard-project.md).
 
 ### 4. Validate via Shell
 
 ```bash
+./pipeline.sh onboard <name>     # wire projects/<name>/ + validate
 ./pipeline.sh validate
 ./pipeline.sh pipeline dry-run
 ```

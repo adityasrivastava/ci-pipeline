@@ -14,7 +14,8 @@ Cursor (`@skills/universal/SKILL-*.md`), VS Code + GitHub Copilot (`#file`), Cla
 | Stage modules | `pipeline/stages/00-checkout.groovy` … `13-notify.groovy` | One file per stage |
 | Configuration | `config/pipeline.config.yml` | Enable/disable stages per project |
 | Environment | `config/.env` | Secrets, URLs, tool settings |
-| CLI | `./pipeline.sh` | setup, validate, jenkins, test, dry-run |
+| CLI | `./pipeline.sh` | setup, validate, onboard, jenkins, test, dry-run |
+| Onboarded apps | `projects/<name>/` | User applications wired via `pipeline.config.yml` |
 | Sample app | `sample-project/` | Python FastAPI APIs + Angular UI |
 
 ### Default Stage Order
@@ -25,7 +26,15 @@ Cursor (`@skills/universal/SKILL-*.md`), VS Code + GitHub Copilot (`#file`), Cla
 
 | Skill | File | Use when |
 |-------|------|----------|
-| Project onboarding | [SKILL-setup-questions.md](universal/SKILL-setup-questions.md) | Onboarding a new repo; gathering requirements before config |
+| **Onboard project** | [SKILL-onboard-project.md](universal/SKILL-onboard-project.md) | Add app under `projects/<name>/`, wire config, seed Jenkins |
+| **Start pipeline** | [SKILL-start-pipeline.md](universal/SKILL-start-pipeline.md) | Start Jenkins, apps, and seed local jobs |
+| **Clean / teardown** | [SKILL-clean-teardown.md](universal/SKILL-clean-teardown.md) | Reset local Docker stacks, volumes, and Jenkins data |
+| **Slash command** | `.cursor/commands/onboard-project.md` | Type `/onboard-project` in Cursor Agent chat |
+| **Slash command** | `.cursor/commands/start-pipeline.md` | Type `/start-pipeline` in Cursor Agent chat |
+| **Slash command** | `.cursor/commands/start.md` | Type `/start` in Cursor Agent chat |
+| **Slash command** | `.cursor/commands/clean-teardown.md` | Type `/clean-teardown` in Cursor Agent chat |
+| **Slash command** | `.cursor/commands/reset.md` | Type `/reset` in Cursor Agent chat |
+| Project questionnaire | [SKILL-setup-questions.md](universal/SKILL-setup-questions.md) | Gather requirements before config edits |
 | GHA → Jenkins | [SKILL-gh-actions-to-jenkins.md](universal/SKILL-gh-actions-to-jenkins.md) | Migrating GitHub Actions workflows to this framework |
 | Jenkins → GHA | [SKILL-jenkins-to-gh-actions.md](universal/SKILL-jenkins-to-gh-actions.md) | Exporting pipeline to GitHub Actions |
 | Add stage | [SKILL-add-stage.md](universal/SKILL-add-stage.md) | Creating a new `pipeline/stages/*.groovy` module |
@@ -37,11 +46,9 @@ Cursor (`@skills/universal/SKILL-*.md`), VS Code + GitHub Copilot (`#file`), Cla
 ## Quick Start
 
 ```bash
-cp config/.env.example config/.env   # customize
-./pipeline.sh setup                  # Docker Jenkins + seed job
-./pipeline.sh validate               # config + stage file checks
-./pipeline.sh sample run             # local sample stack
-./pipeline.sh test e2e               # Playwright locally
+cp -r projects/_template projects/my-app
+./pipeline.sh onboard my-app --seed
+./pipeline.sh validate
 ```
 
 ## Using Skills with AI
@@ -58,4 +65,6 @@ Each skill starts with a standard **AI Assistant Instruction** header for cross-
 - Jenkins Docker setup: `jenkins/docker-compose.yml`, `jenkins/casc/jenkins.yml`
 - Validation: `scripts/validate-config.sh`
 - E2E runner: `scripts/run-e2e.sh`
+- Onboard CLI: `scripts/onboard-project.sh`
+- Cursor Automation: `docs/CURSOR-AUTOMATION-ONBOARD.md`
 - Sample Jenkinsfile: `sample-project/Jenkinsfile`

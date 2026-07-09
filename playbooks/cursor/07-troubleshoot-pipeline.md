@@ -61,7 +61,8 @@ Stage key → local repro command:
 ./pipeline.sh jenkins logs          # block_until_ms: 0 for streaming
 ./pipeline.sh test unit             # or: test integration, sample run && test e2e
 ./pipeline.sh jenkins down && ./pipeline.sh jenkins up
-./pipeline.sh setup                 # full reset — AskQuestion first
+./pipeline.sh reset                 # full clean + fresh Jenkins — AskQuestion first
+./pipeline.sh clean                 # teardown only
 ```
 
 ## Cursor Execution Flow

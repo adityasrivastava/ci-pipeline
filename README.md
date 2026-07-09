@@ -61,6 +61,7 @@ flowchart TB
 | `config/` | Externalized `.env` and `pipeline.config.yml` stage toggles |
 | `jenkins/` | Docker setup, JCasC, compose files |
 | `pipeline/` | Jenkinsfile + modular stage Groovy files |
+| `projects/` | Onboarded applications (`projects/<name>/`) |
 | `pipeline.sh` | Primary CLI (readable bash) |
 | `Makefile` | Optional shortcuts delegating to `pipeline.sh` |
 | `skills/` | AI instruction docs (universal + Cursor) |
@@ -89,6 +90,7 @@ stages:
 ./pipeline.sh demo               # Jenkins pipeline demo (recommended)
 ./pipeline.sh jenkins build      # Re-run build → test → deploy in Jenkins
 ./pipeline.sh validate           # Validate config and pipeline structure
+./pipeline.sh onboard <name>     # Wire projects/<name>/ into pipeline config
 ./pipeline.sh jenkins up         # Start Jenkins (Docker/Podman)
 ./pipeline.sh jenkins down       # Stop Jenkins
 ./pipeline.sh demo stop          # Stop deployed demo app

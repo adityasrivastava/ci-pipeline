@@ -67,9 +67,9 @@ Disable downstream stages (`enabled: false`) to isolate failure.
 ### 6. Reset environment
 
 ```bash
-./pipeline.sh sample stop
-./pipeline.sh jenkins down
-./pipeline.sh setup
+./pipeline.sh reset                 # full clean + fresh Jenkins
+./pipeline.sh reset --reset-env     # also reset config/.env
+./pipeline.sh clean                 # teardown only (no setup)
 ```
 
 ## Verification

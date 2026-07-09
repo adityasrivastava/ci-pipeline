@@ -8,14 +8,18 @@ All commands run from the repository root. Primary entry point: `./pipeline.sh`.
 
 ```bash
 ./pipeline.sh setup              # First-time: copy .env, start Jenkins, seed job
-./pipeline.sh start              # Start Jenkins + seed job + demo app
+./pipeline.sh start              # Start Jenkins + seed demo job
 ./pipeline.sh start jenkins      # Start Jenkins and seed demo job only
 ./pipeline.sh start apps         # Start demo app only (uses PROJECT_ROOT)
 ./pipeline.sh start sample       # Start full polyglot sample stack
+./pipeline.sh clean              # Tear down all stacks, remove volumes, clear reports
+./pipeline.sh reset              # Clean + fresh Jenkins setup (start from scratch)
+./pipeline.sh reset --reset-env  # Reset also restores config/.env from .env.example
 ./pipeline.sh teardown           # Stop everything (removes volumes)
 ./pipeline.sh teardown apps      # Stop apps only (keeps Jenkins)
 ./pipeline.sh teardown jenkins   # Stop Jenkins only (keeps volumes)
 ./pipeline.sh validate           # Check config, Docker, stage files
+./pipeline.sh onboard <name>     # Wire projects/<name>/ into config
 ./pipeline.sh help               # Show all commands
 ```
 
@@ -28,6 +32,14 @@ All commands run from the repository root. Primary entry point: `./pipeline.sh`.
 ./pipeline.sh jenkins logs       # Tail Jenkins container logs
 ./pipeline.sh jenkins existing   # Connect agent to existing Jenkins instance
 ./pipeline.sh jenkins seed       # Create local demo job (no Git)
+```
+
+### Clean and reset
+
+```bash
+./pipeline.sh clean              # Stop everything, remove volumes, clear reports/ (Jenkins stays down)
+./pipeline.sh reset              # Clean + run setup (fresh Jenkins + seeded demo job)
+./pipeline.sh reset --reset-env  # Also reset config/.env (backs up existing to .env.bak.*)
 ```
 
 ### Teardown
@@ -64,6 +76,8 @@ All commands run from the repository root. Primary entry point: `./pipeline.sh`.
 
 ```bash
 ./pipeline.sh pipeline dry-run   # Validate Jenkinsfile + 14 stage files + config
+./pipeline.sh onboard <name>     # Point config at projects/<name>/ and validate
+./pipeline.sh onboard <name> --from-template --seed --build
 ```
 
 ## Makefile shortcuts (optional)
@@ -78,6 +92,8 @@ All commands run from the repository root. Primary entry point: `./pipeline.sh`.
 | `make jenkins-up` | `./pipeline.sh jenkins up` |
 | `make jenkins-down` | `./pipeline.sh jenkins down` |
 | `make jenkins-clean` | `./pipeline.sh jenkins clean` |
+| `make clean` | `./pipeline.sh clean` |
+| `make reset` | `./pipeline.sh reset` |
 | `make teardown` | `./pipeline.sh teardown` |
 | `make teardown-apps` | `./pipeline.sh teardown apps` |
 | `make sample-run` | `./pipeline.sh sample run` |
@@ -148,6 +164,20 @@ API_PRODUCTS_PORT=8002
 UI_PORT=4200
 E2E_BASE_URL=http://localhost:4200
 ```
+
+## Cursor slash commands
+
+In Cursor Agent chat, type `/` and pick a project command:
+
+| Command | File | Use when |
+|---------|------|----------|
+| `/onboard-project` | `.cursor/commands/onboard-project.md` | Wire a new app under `projects/<name>/` |
+| `/start-pipeline` | `.cursor/commands/start-pipeline.md` | Start Jenkins, apps, seed jobs, validate |
+| `/start` | `.cursor/commands/start.md` | Shortcut alias — same as start-pipeline |
+| `/clean-teardown` | `.cursor/commands/clean-teardown.md` | Full clean/teardown workflow with scope questions |
+| `/reset` | `.cursor/commands/reset.md` | Shortcut alias — start from scratch (same as clean-teardown) |
+
+Start commands run `./pipeline.sh setup` or `./pipeline.sh start` after confirming scope. Reset commands run `./pipeline.sh clean` or `./pipeline.sh reset`.
 
 ## VS Code tasks
 

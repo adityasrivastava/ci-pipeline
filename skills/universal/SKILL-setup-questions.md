@@ -20,7 +20,7 @@ Use this questionnaire when onboarding a new repository into the enterprise Jenk
 | Primary language(s)? | `project.language` | `python`, `node`, `polyglot` |
 | Monorepo services? | `stages.build.services` | `api-users`, `api-products`, `ui` |
 | Repo URL and default branch? | `GIT_BRANCH`, `GIT_CREDENTIALS_ID` | `main` |
-| Project root in repo? | stage `projectDir` paths | `sample-project/` |
+| Project root in repo? | `project.root`, `PROJECT_ROOT` | `projects/my-app` |
 
 ## 2. Jenkins Deployment Mode
 
@@ -88,18 +88,21 @@ Disable unused stages with `enabled: false` — do not delete stage files.
 
 ## Onboarding Checklist
 
-1. Copy `config/.env.example` → `config/.env` and fill answers above.
-2. Update `config/pipeline.config.yml` (`project.name`, `stages.*.enabled`, tools).
-3. Point project `Jenkinsfile` at shared pipeline (see `sample-project/Jenkinsfile`).
-4. Run `./pipeline.sh validate` then `./pipeline.sh pipeline dry-run`.
+1. Place application code under `projects/<name>/` (copy from `projects/_template/` or your existing app).
+2. Copy `config/.env.example` → `config/.env` and fill answers above.
+3. Update `config/pipeline.config.yml` (`project.name`, `project.root: projects/<name>`, `stages.*.enabled`).
+4. Run `./pipeline.sh onboard <name>` or `./pipeline.sh validate` then `./pipeline.sh pipeline dry-run`.
 5. Run `./pipeline.sh setup` (Docker) or `./pipeline.sh jenkins existing`.
-6. Trigger test build on feature branch before enabling prod deploy.
+6. Trigger test build: `./pipeline.sh jenkins seed <name>` then `./pipeline.sh jenkins build <name>`.
+
+For the full onboarding workflow, prefer [SKILL-onboard-project.md](SKILL-onboard-project.md).
 
 ## Output Template for AI
 
 ```yaml
 project:
   name: <name>
+  root: projects/<name>
   language: <language>
 stages:
   <stage_key>:

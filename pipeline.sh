@@ -44,6 +44,9 @@ Commands:
   test integration   Run API integration tests
   pipeline run       Run build → test → deploy locally (without Jenkins)
   pipeline dry-run   Validate Jenkinsfile and stage files
+  onboard <name>     Wire projects/<name>/ into config and validate
+  clean              Tear down everything, remove volumes, clear reports
+  reset              Clean + fresh Jenkins setup (start from scratch)
   teardown           Stop all stacks and Jenkins (removes volumes)
   teardown apps      Stop demo/sample/deploy stacks only
   teardown jenkins   Stop Jenkins only (keeps volumes)
@@ -54,6 +57,8 @@ Examples:
   ./pipeline.sh setup
   ./pipeline.sh demo              # Jenkins pipeline demo
   ./pipeline.sh jenkins build     # re-run pipeline in Jenkins
+  ./pipeline.sh onboard my-app --from-template --seed
+  ./pipeline.sh reset
   ./pipeline.sh teardown
   ./pipeline.sh sample run
   ./pipeline.sh test e2e
@@ -190,6 +195,20 @@ cmd_teardown() {
   bash "${ROOT_DIR}/scripts/teardown.sh" "$@"
 }
 
+cmd_clean() {
+  [[ ${#COMPOSE_CMD[@]} -gt 0 ]] || err "docker or podman required for clean"
+  bash "${ROOT_DIR}/scripts/clean-teardown.sh" "$@"
+}
+
+cmd_reset() {
+  [[ ${#COMPOSE_CMD[@]} -gt 0 ]] || err "docker or podman required for reset"
+  bash "${ROOT_DIR}/scripts/clean-teardown.sh" --setup "$@"
+}
+
+cmd_onboard() {
+  bash "${ROOT_DIR}/scripts/onboard-project.sh" "$@"
+}
+
 cmd_pipeline() {
   local sub="${1:-}"
   case "${sub}" in
@@ -226,6 +245,9 @@ main() {
     pipeline)    cmd_pipeline "$@" ;;
     start)       cmd_start "$@" ;;
     teardown)    cmd_teardown "$@" ;;
+    clean)       cmd_clean "$@" ;;
+    reset)       cmd_reset "$@" ;;
+    onboard)     cmd_onboard "$@" ;;
     demo)        cmd_demo "$@" ;;
     help|--help|-h) usage ;;
     *) err "Unknown command: ${cmd}. Run './pipeline.sh help'" ;;

@@ -1,5 +1,5 @@
 # Optional shortcuts — all delegate to pipeline.sh
-.PHONY: help setup start start-jenkins start-apps validate jenkins-up jenkins-down jenkins-clean jenkins-logs sample-run sample-stop test-unit test-e2e test-integration pipeline-dry-run demo demo-quick teardown teardown-apps
+.PHONY: help setup start start-jenkins start-apps validate onboard jenkins-up jenkins-down jenkins-clean jenkins-logs sample-run sample-stop test-unit test-e2e test-integration pipeline-dry-run demo demo-quick clean reset teardown teardown-apps
 
 help:
 	@./pipeline.sh help
@@ -18,6 +18,9 @@ start-apps:
 
 validate:
 	@./pipeline.sh validate
+
+onboard:
+	@./pipeline.sh onboard $(NAME)
 
 jenkins-up:
 	@./pipeline.sh jenkins up
@@ -54,6 +57,12 @@ demo:
 
 demo-quick:
 	@./pipeline.sh demo --quick
+
+clean:
+	@./pipeline.sh clean
+
+reset:
+	@./pipeline.sh reset
 
 teardown:
 	@./pipeline.sh teardown

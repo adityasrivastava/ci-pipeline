@@ -1,50 +1,63 @@
 # 02 — Onboard a New Project
 
-Wire a new repository into the shared Jenkins pipeline without forking stage logic.
+Wire a new application into the shared Jenkins pipeline under `projects/<name>/`.
 
 ## Prerequisites
 
 - Completed [01-first-time-setup](01-first-time-setup.md)
 - Jenkins running (`./pipeline.sh jenkins up`)
-- Git remote access and Jenkins credentials configured
 - Project builds with Docker (or can adapt to stage modules)
 
 ## Questions to answer
 
 | Question | Skill |
 |----------|-------|
-| Monorepo or multi-service layout? | [project-structure](../skills/project-structure.md) |
-| Which stages apply on day one? | [stage-selection](../skills/stage-selection.md) |
-| Per-environment deploy targets? | [deploy-environments](../skills/deploy-environments.md) |
-| Shared library vs inline Jenkinsfile? | [jenkinsfile-patterns](../skills/jenkinsfile-patterns.md) |
+| Project name and layout? | [SKILL-onboard-project.md](../skills/universal/SKILL-onboard-project.md) |
+| Which stages apply on day one? | [stage-toggles](../skills/universal/stage-toggles.md) |
+| Registry and env vars? | [SKILL-setup-questions.md](../skills/universal/SKILL-setup-questions.md) |
+| Config file structure? | [pipeline-config](../skills/universal/pipeline-config.md) |
 
 ## Steps
 
 ```mermaid
 flowchart TD
-  A[Copy config] --> B[Thin Jenkinsfile]
-  B --> C[pipeline.config.yml]
-  C --> D[Jenkins job]
-  D --> E[dry-run + build]
+  A[projects/name folder] --> B[pipeline.config.yml]
+  B --> C[config/.env]
+  C --> D[validate + dry-run]
+  D --> E[Jenkins seed + build]
 ```
 
-### 1. Create project config (manual)
+### 1. Add project code
 
 ```bash
-mkdir -p config
-cp <framework-repo>/config/.env.example config/.env
-cp <framework-repo>/config/pipeline.config.yml config/pipeline.config.yml
+cp -r projects/_template projects/my-app
+# or copy your existing app into projects/my-app/
 ```
 
-Set `project.name`, disable unneeded stages (`enabled: false`), and configure `PROJECT_NAME` / registry in `.env`.
+### 2. Wire configuration
 
-### 2. Add thin Jenkinsfile (manual)
+```bash
+./pipeline.sh onboard my-app
+```
 
-Mirror `sample-project/Jenkinsfile` — load shared root pipeline via `@Library('pipeline-shared-lib') _` and `load(rootPipeline)`.
+Or manually set in `config/pipeline.config.yml`:
 
-### 3. Map build services (manual)
+```yaml
+project:
+  name: my-app
+  root: projects/my-app
+```
 
-List Docker contexts under `stages.build.services` (e.g. `api-users`, `api-products`, `ui`).
+And in `config/.env`:
+
+```bash
+PROJECT_NAME=my-app
+PROJECT_ROOT=projects/my-app
+```
+
+### 3. Map build services
+
+List Docker contexts under `stages.build.services` (e.g. `api`).
 
 ### 4. Validate locally
 
@@ -53,27 +66,36 @@ List Docker contexts under `stages.build.services` (e.g. `api-users`, `api-produ
 ./pipeline.sh pipeline dry-run
 ```
 
-### 5. Create Jenkins job (manual)
+### 5. Create Jenkins job (local demo)
 
-**New Item** → Multibranch Pipeline → Git URL + `GIT_CREDENTIALS_ID` → Script Path: `Jenkinsfile` → Scan now.
+```bash
+./pipeline.sh jenkins seed my-app
+./pipeline.sh jenkins build my-app
+```
+
+For Git-based production Jenkins: **New Item** → Pipeline → SCM → Script Path: `pipeline/Jenkinsfile`.
 
 ### 6. First build
 
-Trigger **Build Now**; confirm disabled stages skip cleanly in Blue Ocean.
+Confirm disabled stages skip cleanly in the Jenkins UI.
 
 ## Verification
 
-- `./pipeline.sh validate` passes with project `.env`
+- `./pipeline.sh validate` passes
+- `project.root` is `projects/<name>`
 - Build reaches earliest enabled stage (typically **Build** / **Unit Tests**)
 - Disabled stages skipped, not failed
-- **Package** tags images with `BUILD_NUMBER` when enabled
 
 ## Troubleshooting
 
 | Symptom | Fix |
 |---------|-----|
-| `Shared pipeline not found` | Copy or submodule `pipeline/`; fix workspace path |
+| `Stage file not found` | Ensure `pipeline/stages/` exists in workspace |
 | Stage runs when disabled | YAML key must match Jenkinsfile (`unit_tests`, not `unit-tests`) |
-| Git clone fails | Add credentials; match `GIT_CREDENTIALS_ID` |
+| Wrong project directory | Set `project.root: projects/<name>` |
 | Docker build fails | Verify agent `docker.sock` mount and registry auth |
 | Wrong image names | Set `PROJECT_NAME` and `DOCKER_REGISTRY` in `.env` |
+
+## AI-assisted onboarding
+
+Use [SKILL-onboard-project.md](../skills/universal/SKILL-onboard-project.md) in Cursor Agent mode.

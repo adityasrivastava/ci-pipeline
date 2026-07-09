@@ -4,10 +4,10 @@
 # =============================================================================
 
 project:
-  name: demo-project
-  root: demo-project
+  name: my-app
+  root: projects/my-app
   language: python
-  description: Lightweight demo app for fast CI/CD pipeline demos
+  description: Hello World sample for projects/ onboarding test
 
 stages:
   checkout:

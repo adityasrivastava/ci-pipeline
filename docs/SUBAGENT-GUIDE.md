@@ -35,7 +35,7 @@ flowchart LR
 
 ### 1. Ask questions first
 
-Use `AskQuestion` (via `skills/cursor/SKILL-setup-questions.md`) to collect:
+Use `AskQuestion` (via `skills/cursor/SKILL-onboard-project.md` or `SKILL-setup-questions.md`) to collect:
 - Project language and services
 - Jenkins mode (Docker vs existing)
 - Which stages to enable
@@ -93,7 +93,7 @@ Requirements:
 
 | Action | Cursor skill | Cursor playbook |
 |--------|-------------|-----------------|
-| Onboarding | `skills/cursor/SKILL-setup-questions.md` | `playbooks/cursor/02-onboard-new-project.md` |
+| Onboarding | `skills/cursor/SKILL-onboard-project.md` | `playbooks/cursor/02-onboard-new-project.md` |
 | Add stage | `skills/cursor/SKILL-add-stage.md` | `playbooks/cursor/03-add-pipeline-stage.md` |
 | GH Actions migration | `skills/cursor/SKILL-gh-actions-to-jenkins.md` | `playbooks/cursor/04-migrate-gh-actions-to-jenkins.md` |
 | Upgrade stage | `skills/cursor/SKILL-upgrade-stage.md` | — |
