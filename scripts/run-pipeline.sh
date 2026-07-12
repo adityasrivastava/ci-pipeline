@@ -48,21 +48,16 @@ wait_for_url() {
   return 1
 }
 
-step "Build"
-log "Building image for ${SERVICE} (${CONTAINER_RUNTIME})..."
-"${CONTAINER_CMD[@]}" build \
+step "Build (includes unit tests)"
+log "Building image for ${SERVICE} — tests run in Dockerfile RUN (${CONTAINER_RUNTIME})..."
+if ! "${CONTAINER_CMD[@]}" build \
   -t "${DOCKER_REGISTRY}/${PROJECT_NAME}-${SERVICE}:${IMAGE_TAG}" \
   -t "${DOCKER_REGISTRY}/${PROJECT_NAME}-${SERVICE}:latest" \
-  "${PROJECT_DIR}/${SERVICE}/"
-log "Build complete."
-
-step "Unit Tests"
-log "Running pytest..."
-cd "${PROJECT_DIR}/${SERVICE}"
-python3 -m pip install -q -r requirements.txt -r requirements-dev.txt 2>/dev/null \
-  || python3 -m pip install -q -r requirements.txt
-python3 -m pytest tests/ -v
-log "All unit tests passed."
+  "${PROJECT_DIR}/${SERVICE}/"; then
+  log "FAILED: build or unit-test RUN step failed for ${SERVICE}"
+  exit 1
+fi
+log "SUCCESS: ${SERVICE} built and unit tests passed."
 
 step "Deploy Dev"
 log "Deploying to dev (${CONTAINER_RUNTIME} compose)..."

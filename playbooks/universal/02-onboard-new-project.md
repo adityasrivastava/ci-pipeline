@@ -34,6 +34,23 @@ cp -r projects/_template projects/my-app
 # or copy your existing app into projects/my-app/
 ```
 
+**Required structure** (minimum single-service):
+
+```
+projects/my-app/
+├── docker-compose.yml       # per-project app deploy
+└── api/
+    ├── Dockerfile           # required for build stage
+    ├── requirements.txt     # required for Python unit tests
+    └── tests/               # required when unit_tests enabled
+```
+
+- One subfolder per service in `stages.build.services` (e.g. `api`, `api-users`, `ui`)
+- Each service folder needs its own `Dockerfile` (build runs `docker build ./<service>/`)
+- `docker-compose.yml` at the **project root** defines how that app deploys — this is separate from `jenkins/docker-compose.yml` (CI infrastructure)
+
+See [projects/README.md](../../projects/README.md) for multi-service examples and stage-by-stage requirements.
+
 ### 2. Wire configuration
 
 ```bash
@@ -83,6 +100,8 @@ Confirm disabled stages skip cleanly in the Jenkins UI.
 
 - `./pipeline.sh validate` passes
 - `project.root` is `projects/<name>`
+- Each service in `stages.build.services` has `<service>/Dockerfile`
+- Project-root `docker-compose.yml` present if deploy stages use compose
 - Build reaches earliest enabled stage (typically **Build** / **Unit Tests**)
 - Disabled stages skipped, not failed
 

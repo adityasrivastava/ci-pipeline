@@ -35,7 +35,34 @@ Use defaults from `config/pipeline.config.yml` when the user says "match demo."
 - Regulated workload (DAST, image signing, prod approval)
 - Custom deploy method (not `docker-compose`)
 
-Plan should list: `projects/<name>/` path, services map, enabled stages, env vars.
+Plan should include:
+
+1. **Project path** — `projects/<name>/`
+2. **Service map** — subfolder per `stages.build.services` entry, each with `Dockerfile`
+3. **Required files** — `tests/` per service, project-root `docker-compose.yml` if deploy stages use compose
+4. **docker-compose scope** — confirm `projects/<name>/docker-compose.yml` (app) vs `jenkins/docker-compose.yml` (CI)
+5. **Enabled stages** — day-one profile vs full stack
+6. **Config changes** — `pipeline.config.yml`, `config/.env`, env vars
+
+## Required project structure
+
+```
+projects/<name>/
+├── docker-compose.yml       # per-project — deploys THIS app only
+└── <service>/               # one folder per stages.build.services
+    ├── Dockerfile
+    ├── requirements.txt     # Python unit tests
+    └── tests/
+```
+
+| Stage | Required in project folder |
+|-------|---------------------------|
+| build | `<service>/Dockerfile` with test `RUN` step (language-agnostic) |
+| unit_tests | Legacy only — prefer tests in Dockerfile; keep `unit_tests.enabled: false` |
+| deploy_dev | `docker-compose.yml` when `method: docker-compose` |
+| e2e_tests | `ui/e2e/` (if enabled) |
+
+Full reference: [projects/README.md](../../projects/README.md).
 
 ## Task Subagent Strategy
 
@@ -79,6 +106,8 @@ Spawn **Repo scout** first. Then **Config author** and **Validator** in parallel
 
 - `./pipeline.sh validate` and `./pipeline.sh pipeline dry-run` pass
 - `project.root` is `projects/<name>`
+- Each `stages.build.services` entry has a matching subfolder + `Dockerfile`
+- Project has its own `docker-compose.yml` if deploy stages use compose
 - Only intended stages show `enabled: true`
 - Jenkins job seeded (if requested)
 

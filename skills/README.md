@@ -28,11 +28,13 @@ Cursor (`@skills/universal/SKILL-*.md`), VS Code + GitHub Copilot (`#file`), Cla
 |-------|------|----------|
 | **Onboard project** | [SKILL-onboard-project.md](universal/SKILL-onboard-project.md) | Add app under `projects/<name>/`, wire config, seed Jenkins |
 | **Start pipeline** | [SKILL-start-pipeline.md](universal/SKILL-start-pipeline.md) | Start Jenkins, apps, and seed local jobs |
+| **Remove Jenkins job** | [SKILL-remove-jenkins-job.md](universal/SKILL-remove-jenkins-job.md) | Delete local Jenkins job; keep `projects/<name>/` |
 | **Clean / teardown** | [SKILL-clean-teardown.md](universal/SKILL-clean-teardown.md) | Reset local Docker stacks, volumes, and Jenkins data |
 | **Slash command** | `.cursor/commands/onboard-project.md` | Type `/onboard-project` in Cursor Agent chat |
 | **Slash command** | `.cursor/commands/start-pipeline.md` | Type `/start-pipeline` in Cursor Agent chat |
 | **Slash command** | `.cursor/commands/start.md` | Type `/start` in Cursor Agent chat |
 | **Slash command** | `.cursor/commands/clean-teardown.md` | Type `/clean-teardown` in Cursor Agent chat |
+| **Slash command** | `.cursor/commands/remove-jenkins-job.md` | Type `/remove-jenkins-job` in Cursor Agent chat |
 | **Slash command** | `.cursor/commands/reset.md` | Type `/reset` in Cursor Agent chat |
 | Project questionnaire | [SKILL-setup-questions.md](universal/SKILL-setup-questions.md) | Gather requirements before config edits |
 | GHA → Jenkins | [SKILL-gh-actions-to-jenkins.md](universal/SKILL-gh-actions-to-jenkins.md) | Migrating GitHub Actions workflows to this framework |

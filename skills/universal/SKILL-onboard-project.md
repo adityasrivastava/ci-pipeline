@@ -54,6 +54,19 @@ cp -r projects/_template projects/<name>
 
 Ensure each service in `stages.build.services` has a Dockerfile (e.g. `api/Dockerfile`).
 
+**Minimum layout:**
+
+```
+projects/<name>/
+├── docker-compose.yml       # per-project app deploy (not jenkins/docker-compose.yml)
+└── api/
+    ├── Dockerfile
+    ├── requirements.txt
+    └── tests/
+```
+
+See [projects/README.md](../../projects/README.md) for multi-service layouts and stage requirements.
+
 ### 3. Update configuration
 
 **`config/pipeline.config.yml`:**
@@ -104,8 +117,8 @@ Enable the minimum for a fast first build:
 
 | Stage | Enabled | Notes |
 |-------|---------|-------|
-| build | yes | Docker images for `services` |
-| unit_tests | yes | pytest or Jest |
+| build | yes | Docker build + unit tests in Dockerfile `RUN` (`run_tests_in_dockerfile: true`) |
+| unit_tests | no | Legacy host-side pytest/Jest — disabled by default |
 | deploy_dev | yes | docker-compose default |
 | checkout | no | local Jenkins demo skips SCM |
 | code_quality | no | enable later |
@@ -117,7 +130,9 @@ Enable the minimum for a fast first build:
 
 ```
 - [ ] Project code in projects/<name>/
-- [ ] Dockerfile per build service
+- [ ] Dockerfile per build service with test `RUN` step (language-agnostic)
+- [ ] tests/ sources referenced in Dockerfile (executed at build time)
+- [ ] projects/<name>/docker-compose.yml if deploy uses compose
 - [ ] pipeline.config.yml: project.name + project.root
 - [ ] config/.env: PROJECT_NAME + PROJECT_ROOT
 - [ ] ./pipeline.sh validate passes

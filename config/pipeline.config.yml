@@ -1,13 +1,17 @@
 # =============================================================================
-# Demo pipeline profile — demo-project (single FastAPI service)
-# Optimized for fast demos (~2–3 min). For full stack, use pipeline.config.full.yml
+# Active pipeline profile — imported-project (Flask web app under projects/)
+# Stages: build, unit_tests, code_quality, deploy_dev
+# No tests: see config/pipeline.config.no-tests.example.yml
+# Full stack: config/pipeline.config.full.yml
 # =============================================================================
 
 project:
-  name: my-app
-  root: projects/my-app
+  name: imported-project
+  root: projects/imported-project
   language: python
-  description: Hello World sample for projects/ onboarding test
+  description: Imported Flask web application
+  tests:
+    enabled: true   # master switch — set false for projects with no tests
 
 stages:
   checkout:
@@ -16,18 +20,24 @@ stages:
 
   build:
     enabled: true
-    description: Build Docker image for the demo API
+    description: Build Docker images; unit tests run inside each Dockerfile (language-agnostic RUN step)
+    run_tests_in_dockerfile: true
     services:
-      - api
+      - web
 
   unit_tests:
     enabled: true
-    description: Run unit tests (pytest)
+    description: Run unit tests in built container (language-agnostic); Dockerfile RUN also gates build
+    docker_command: 'python -m pytest tests/ -v --tb=short'
     python_tool: pytest
 
   code_quality:
-    enabled: false
-    description: Static analysis (disabled for fast demo — Semgrep + SonarQube add 3–5 min)
+    enabled: true
+    description: Semgrep static analysis on imported-project source
+    tools:
+      - semgrep
+    sonarqube:
+      enabled: false
 
   security_scan:
     enabled: false

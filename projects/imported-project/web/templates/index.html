@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Home — Sample App{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <h1>Welcome to your Python web app</h1>
+  <p>This is a simple Flask project you can open in your browser.</p>
+  <a href="/about" class="btn">Learn more</a>
+</section>
+
+<section class="cards">
+  <div class="card">
+    <h2>Fast setup</h2>
+    <p>Install dependencies and run one command to get started.</p>
+  </div>
+  <div class="card">
+    <h2>Easy to extend</h2>
+    <p>Add routes in <code>app.py</code> and templates in <code>templates/</code>.</p>
+  </div>
+  <div class="card">
+    <h2>Browser ready</h2>
+    <p>Open <code>http://localhost:5000</code> once the server is running.</p>
+  </div>
+</section>
+{% endblock %}

@@ -2,6 +2,8 @@
 
 End-to-end workflows that combine skills (AI instructions) and commands (`./pipeline.sh`).
 
+System context: [ARCHITECTURE.md](ARCHITECTURE.md).
+
 ## Which playbook to use?
 
 | I want to... | Playbook |

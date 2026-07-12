@@ -1,6 +1,6 @@
 ---
 name: Enterprise CD Pipeline
-overview: Build a fully modular, production-ready enterprise CI/CD pipeline framework based on Jenkins-in-Docker with pluggable stages, externalized config, migration skills, subagent-driven generation, and a runnable Python + Angular sample project.
+overview: Modular Jenkins-in-Docker CI/CD framework with pluggable stages, projects/ onboarding, language-agnostic Dockerfile tests, and reference app imported-project (Flask).
 todos:
   - id: config-env
     content: Create config/.env.example and config/pipeline.config.yml with all externalized settings and stage toggles
@@ -95,6 +95,27 @@ flowchart TB
   skills_layer -.->|guide any AI assistant - universal| pipeline_core
 ```
 
+## Current state — reference onboarding (`imported-project`)
+
+The active `config/pipeline.config.yml` targets **`projects/imported-project/`** — a Flask web app onboarded via `/onboard-project`. This validates the full `projects/<name>/` workflow end-to-end.
+
+| Stage | Enabled | Implementation |
+|-------|---------|----------------|
+| build | yes | `docker build ./web/`; Dockerfile `RUN pytest` gates the image |
+| unit_tests | yes | `docker run` pytest in built image (`stages.unit_tests.docker_command`) |
+| code_quality | yes | Semgrep `p/default` on project tree; SonarQube off by default |
+| deploy_dev | yes | `docker compose up` at `projects/imported-project/` |
+
+```bash
+./pipeline.sh jenkins build imported-project
+# → http://localhost:8080/job/imported-project/
+# → http://localhost:5000 (after deploy_dev)
+```
+
+**Day-one profile (with tests):** `build` + `unit_tests` + `code_quality` + `deploy_dev`.
+
+**Day-one profile (no tests):** `build` + `deploy_dev` with `project.tests.enabled: false` — see `config/pipeline.config.no-tests.example.yml`.
+
 ## Repository structure
 
 ```
@@ -109,8 +130,10 @@ ci-pipeline/
 │   ├── run-e2e.sh
 │   └── seed-sample-job.sh
 ├── config/
-│   ├── pipeline.config.yml            # Master stage toggles + settings
-│   └── .env.example                   # All externalized vars (ports, creds, registry)
+│   ├── pipeline.config.yml            # Active profile (imported-project)
+│   ├── pipeline.config.full.yml       # Full polyglot demo profile
+│   ├── pipeline.config.no-tests.example.yml
+│   └── .env.example
 ├── jenkins/
 │   ├── Dockerfile                     # Custom Jenkins image with plugins pre-installed
 │   ├── docker-compose.yml             # Jenkins Controller + Agent
@@ -174,6 +197,15 @@ ci-pipeline/
 │   └── tasks.json                     # VS Code task runner wrapping pipeline.sh
 ├── .cursor/
 │   └── skills/                        # Project-level Cursor skill stubs → skills/cursor/
+├── projects/                          # Onboarded applications (active CI targets)
+│   ├── README.md
+│   ├── _template/                     # Scaffold for new projects
+│   └── imported-project/              # Reference Flask app (onboarded)
+│       ├── docker-compose.yml
+│       └── web/
+│           ├── Dockerfile             # includes test RUN step
+│           ├── app.py
+│           └── tests/
 ├── sample-project/
 │   ├── README.md                      # Sample project quick start
 │   ├── docker-compose.yml             # Run all services locally
@@ -209,10 +241,32 @@ ci-pipeline/
 
 ## Stage catalogue
 
-Each stage file is independently loadable. The `pipeline.config.yml` controls them:
+Each stage file is independently loadable. The `pipeline.config.yml` controls them.
+
+### Active profile (`imported-project`)
 
 ```yaml
-# pipeline.config.yml
+project:
+  name: imported-project
+  root: projects/imported-project
+  tests:
+    enabled: true
+
+stages:
+  checkout:       { enabled: false }
+  build:          { enabled: true, run_tests_in_dockerfile: true, services: [web] }
+  unit_tests:     { enabled: true, docker_command: 'python -m pytest tests/ -v --tb=short' }
+  code_quality:   { enabled: true, tools: [semgrep], sonarqube: { enabled: false } }
+  security_scan:  { enabled: false }
+  package:        { enabled: false }
+  deploy_dev:     { enabled: true, method: docker-compose }
+  deploy_prod:    { enabled: false }
+```
+
+### Full production profile (all stages)
+
+```yaml
+# pipeline.config.full.yml
 stages:
   checkout:       { enabled: true }
   build:          { enabled: true }
@@ -221,14 +275,62 @@ stages:
   security_scan:  { enabled: true,  tool: trivy }
   package:        { enabled: true,  registry: ghcr.io }
   deploy_dev:     { enabled: true }
-  integration:    { enabled: false }   # disable for small projects
+  integration:    { enabled: false }
   deploy_staging: { enabled: true }
   e2e_tests:      { enabled: true,  tool: playwright }
-  dast:           { enabled: false }   # enable for regulated projects
+  dast:           { enabled: false }
   deploy_prod:    { enabled: true,  strategy: rolling }
   smoke_tests:    { enabled: true }
   notify:         { enabled: true,  channel: slack }
 ```
+
+## Unit testing strategy (language-agnostic)
+
+**Default:** two-layer testing, both configurable per project.
+
+| Layer | Stage | Config | How |
+|-------|-------|--------|-----|
+| **Build gate** | build | `stages.build.run_tests_in_dockerfile: true` | `RUN <test-command>` in Dockerfile; `docker build` fails fast |
+| **Visible re-run** | unit_tests | `stages.unit_tests.enabled: true` | `docker run` on built image; `docker_command` or auto-detect |
+
+### Disable tests (projects without a suite)
+
+| Setting | Effect |
+|---------|--------|
+| `project.tests.enabled: false` | Master off — skips Unit Tests stage; no Dockerfile test `RUN` expected |
+| `stages.unit_tests.enabled: false` | Skips Unit Tests stage only |
+| `stages.build.run_tests_in_dockerfile: false` | Build images only — omit test `RUN` from Dockerfiles |
+
+Example: `config/pipeline.config.no-tests.example.yml`
+
+### Dockerfile RUN (Pattern 3)
+
+- **Language-agnostic** — `pytest`, `go test`, `mvn test`, `npm test`, `cargo test`, …
+- **No extra image** — same Dockerfile; no compose test service
+- **Fail fast** — failed `RUN` aborts `docker build`; logs `[build] FAILED`
+- **`.dockerignore`** — must not exclude `tests/` or test dependency files
+
+Example (Python):
+
+```dockerfile
+COPY tests/ tests/
+RUN echo "=== [unit-test] START ===" && \
+    python -m pytest tests/ -v --tb=short && \
+    echo "=== [unit-test] PASSED ==="
+```
+
+### Legacy host-side mode
+
+Set `stages.build.run_tests_in_dockerfile: false` and run pytest/Jest on the Jenkins agent (`02-unit-tests.groovy` host branch).
+
+## Code quality strategy
+
+| Tool | Config | Default in imported-project |
+|------|--------|----------------------------|
+| **Semgrep** | `stages.code_quality.enabled: true` | On — `p/default` rules, `semgrep-report.json` |
+| **SonarQube** | `stages.code_quality.sonarqube.enabled: true` | Off — requires `sonar-token` credential + `SONAR_HOST_URL` |
+
+`03-code-quality.groovy` skips `withCredentials` when SonarQube is disabled to avoid missing-credential failures in local Jenkins.
 
 ## Tools used (all open source)
 
@@ -240,8 +342,7 @@ stages:
 | Container scan | Trivy |
 | DAST | OWASP ZAP |
 | E2E | Playwright |
-| Unit tests - Python | pytest |
-| Unit tests - Angular | Jest |
+| Unit tests | Dockerfile `RUN` (any language) | Legacy: pytest, Jest |
 | Secrets management | `.env` + Jenkins credentials store |
 | Notifications | Slack webhook (open) |
 
@@ -419,18 +520,31 @@ flowchart LR
 
 ## Sample project pipeline flow
 
+### Active profile (`imported-project`)
+
+```mermaid
+flowchart TD
+  PREP[Prepare workspace] --> CFG[Load Configuration]
+  CFG --> BUILD[Build\nDockerfile RUN test gate]
+  BUILD --> UT[Unit Tests\ndocker run in image]
+  UT --> CQ[Code Quality\nSemgrep]
+  CQ --> DEV[Deploy Dev\ndocker compose]
+```
+
+### Full production profile
+
 ```mermaid
 flowchart TD
   PR[PR opened] --> CO[Checkout]
-  CO --> BUILD[Build Docker images\napi-users, api-products, ui]
-  BUILD --> UT[Unit Tests\npytest + Jest]
+  CO --> BUILD[Build Docker images\n+ Dockerfile test RUN]
+  BUILD --> UT[Unit Tests\ndocker run or host-side]
   UT --> CQ[Code Quality\nSemgrep + SonarQube]
   CQ --> SS[Security Scan\nTrivy + OWASP Dep-Check]
   SS --> PKG[Package & Push\nDocker registry]
   PKG --> DEV[Deploy Dev\ndocker compose up]
-  DEV --> IT[Integration Tests\npytest API smoke]
+  DEV --> IT[Integration Tests\nAPI smoke]
   IT --> STG[Deploy Staging]
-  STG --> E2E[E2E Tests\nPlaywright - Angular UI]
+  STG --> E2E[E2E Tests\nPlaywright]
   E2E --> DAST[DAST - optional\nOWASP ZAP]
   DAST --> PROD[Deploy Prod\nrolling / blue-green]
   PROD --> SMK[Smoke Tests]

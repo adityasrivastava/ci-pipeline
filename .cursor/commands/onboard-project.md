@@ -23,7 +23,8 @@ Ask for:
 | Language | `project.language` |
 | Services to build | `stages.build.services` |
 | Container registry | `DOCKER_REGISTRY` |
-| Day-one stages | default: `build`, `unit_tests`, `deploy_dev` only |
+| Project has unit tests? | `project.tests.enabled`, `stages.unit_tests.enabled`, `stages.build.run_tests_in_dockerfile` |
+| Day-one stages | default: `build`, `unit_tests`, `deploy_dev` (or `build` + `deploy_dev` if no tests) |
 | Seed Jenkins job after validation? | `--seed` / `--build` |
 
 ## Step 2 — CreatePlan (required)
@@ -45,7 +46,7 @@ If `projects/<name>/` does not exist:
 cp -r projects/_template projects/<name>
 ```
 
-Ensure each service in `stages.build.services` has a Dockerfile (e.g. `api/Dockerfile`) and tests.
+Ensure each service in `stages.build.services` has a Dockerfile with a test `RUN` step (language-agnostic).
 
 ## Step 4 — Wire configuration
 
@@ -72,7 +73,8 @@ Or run:
 
 Day-one stage profile (unless user requests otherwise):
 
-- `build`, `unit_tests`, `deploy_dev` → enabled
+- `build` (`run_tests_in_dockerfile: true`), `deploy_dev` → enabled
+- `unit_tests` → disabled (tests run in Dockerfile RUN)
 - `checkout`, `code_quality`, `security_scan`, `package`, `deploy_prod` → disabled
 
 ## Step 5 — Validate

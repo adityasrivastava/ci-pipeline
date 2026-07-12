@@ -1,0 +1,24 @@
+# Example profile — project with no unit tests
+# Copy relevant sections into config/pipeline.config.yml when onboarding apps without tests.
+
+project:
+  name: static-site
+  root: projects/static-site
+  language: node
+  description: Static site — no unit test suite
+  tests:
+    enabled: false    # master switch: skips unit_tests stage and Dockerfile test gate
+
+stages:
+  build:
+    enabled: true
+    run_tests_in_dockerfile: false   # omit test RUN from service Dockerfiles
+    services:
+      - web
+
+  unit_tests:
+    enabled: false                   # redundant when project.tests.enabled: false
+
+  deploy_dev:
+    enabled: true
+    method: docker-compose

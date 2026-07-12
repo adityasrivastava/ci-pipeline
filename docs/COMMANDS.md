@@ -2,6 +2,8 @@
 
 All commands run from the repository root. Primary entry point: `./pipeline.sh`. Optional shortcuts: `make <target>`.
 
+See [ARCHITECTURE.md](ARCHITECTURE.md) for how CLI commands map to scripts and how they connect to Jenkins and pipeline stages.
+
 ## Primary CLI — pipeline.sh
 
 ### Setup, start, and teardown
@@ -32,6 +34,7 @@ All commands run from the repository root. Primary entry point: `./pipeline.sh`.
 ./pipeline.sh jenkins logs       # Tail Jenkins container logs
 ./pipeline.sh jenkins existing   # Connect agent to existing Jenkins instance
 ./pipeline.sh jenkins seed       # Create local demo job (no Git)
+./pipeline.sh jenkins remove <name>  # Delete a local Jenkins job (keeps projects/<name>/)
 ```
 
 ### Clean and reset

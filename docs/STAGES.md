@@ -2,6 +2,8 @@
 
 Every stage is a standalone Groovy module in `pipeline/stages/`. Toggle via `config/pipeline.config.yml`.
 
+For how stages fit into the wider system (config flow, Jenkins loading, project paths), see [ARCHITECTURE.md](ARCHITECTURE.md).
+
 ```mermaid
 flowchart LR
   CO[00 Checkout] --> BU[01 Build]
@@ -25,7 +27,7 @@ flowchart LR
 |---|-------|------------|-------|---------|
 | 00 | Checkout | `checkout` | Git | enabled |
 | 01 | Build | `build` | Docker | enabled |
-| 02 | Unit Tests | `unit_tests` | pytest, Jest | enabled |
+| 02 | Unit Tests | `unit_tests` | Legacy pytest/Jest (host) | **disabled** — tests in build |
 | 03 | Code Quality | `code_quality` | Semgrep, SonarQube | enabled |
 | 04 | Security Scan | `security_scan` | Trivy, Semgrep, OWASP Dep-Check | enabled |
 | 05 | Package & Push | `package` | Docker registry | enabled |
@@ -69,10 +71,12 @@ See [playbook: add pipeline stage](../playbooks/universal/03-add-pipeline-stage.
 Checks out SCM, records git commit SHA in `GIT_COMMIT_SHORT`.
 
 ### 01 — Build
-Builds Docker images for each service listed in `pipeline.config.yml` → `stages.build.services`.
+Builds Docker images for each service in `stages.build.services`. **By default, unit tests run inside each `Dockerfile`** via a `RUN` step (language-agnostic). The stage logs `[build] START` / `SUCCESS` / `FAILED` per service, and **fails immediately** if a test `RUN` returns non-zero (no hang or retry loops).
 
-### 02 — Unit Tests
-Runs pytest for Python services, Jest for Angular. Publishes JUnit reports.
+Set `stages.build.run_tests_in_dockerfile: true` in config (default).
+
+### 02 — Unit Tests (legacy)
+Optional **host-side** pytest (Python services with `requirements.txt`) or Jest (`ui/package.json`). **Disabled by default** — prefer Dockerfile `RUN` tests during build. Enable only when `run_tests_in_dockerfile: false`.
 
 ### 03 — Code Quality
 Runs Semgrep SAST. SonarQube scan when `SONAR_TOKEN` is configured.

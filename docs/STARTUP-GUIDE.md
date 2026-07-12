@@ -2,6 +2,8 @@
 
 Get the Enterprise CI/CD Pipeline framework running in under 10 minutes.
 
+> **New here?** Read [ARCHITECTURE.md](ARCHITECTURE.md) first for a visual map of config → CLI → Jenkins → stages → `projects/`.
+
 ## Prerequisites
 
 - Docker Desktop (or Docker Engine + Compose)
@@ -122,7 +124,8 @@ JENKINS_AGENT_SECRET=<from Jenkins UI>
 
 ## Next steps
 
-- [Onboard your project](playbooks/universal/02-onboard-new-project.md)
+- [Architecture overview](ARCHITECTURE.md) — how config, Jenkins, and stages connect
+- [Onboard your project](../playbooks/universal/02-onboard-new-project.md)
 - [Stage reference](STAGES.md)
 - [All commands](COMMANDS.md)
-- [AI-assisted setup](skills/universal/SKILL-setup-questions.md)
+- [AI-assisted setup](../skills/universal/SKILL-setup-questions.md)

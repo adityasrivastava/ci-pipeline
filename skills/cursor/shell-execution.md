@@ -24,6 +24,13 @@ Run CLI commands from the repository root via the **Shell** tool.
 ./pipeline.sh jenkins seed <name>
 ```
 
+## Offboarding / job cleanup
+
+```bash
+./pipeline.sh jenkins remove <name>        # interactive
+./pipeline.sh jenkins remove <name> --yes    # skip prompt
+```
+
 ## Reset environment
 
 ```bash

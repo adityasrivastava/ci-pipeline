@@ -34,6 +34,7 @@ Commands:
   jenkins logs       Tail Jenkins logs
   jenkins existing   Connect agent to existing Jenkins
   jenkins seed       Create local demo job (no Git required)
+  jenkins remove     Delete a local Jenkins job (keeps project files)
   jenkins build      Trigger demo pipeline build and wait
   demo               Run Jenkins demo (build → test → deploy in Jenkins)
   demo stop          Stop deployed demo app
@@ -105,8 +106,12 @@ cmd_jenkins() {
       shift
       bash "${ROOT_DIR}/scripts/trigger-jenkins-build.sh" "$@"
       ;;
+    remove|delete)
+      shift
+      bash "${ROOT_DIR}/scripts/remove-local-demo-job.sh" "$@"
+      ;;
     *)
-      err "Unknown jenkins subcommand: ${sub}. Use: up|down|clean|logs|existing|seed|build"
+      err "Unknown jenkins subcommand: ${sub}. Use: up|down|clean|logs|existing|seed|remove|build"
       ;;
   esac
 }

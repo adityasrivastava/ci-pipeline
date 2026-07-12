@@ -60,12 +60,17 @@ pipeline {
         stage('Build') {
             when { expression { isStageEnabled('build') } }
             steps {
-                script { loadStage('01-build').call() }
+                script {
+                    if (env.BUILD_STAGE_NAME) {
+                        echo "Build stage profile: ${env.BUILD_STAGE_NAME}"
+                    }
+                    loadStage('01-build').call()
+                }
             }
         }
 
         stage('Unit Tests') {
-            when { expression { isStageEnabled('unit_tests') } }
+            when { expression { isStageEnabled('unit_tests') && isProjectTestsEnabled() } }
             steps {
                 script { loadStage('02-unit-tests').call() }
             }
@@ -202,12 +207,70 @@ def applyProjectConfig() {
     if (!fileExists(configFile)) {
         env.PROJECT_ROOT_DIR = 'demo-project'
         env.PROJECT_SERVICES = 'api'
+        env.PROJECT_NAME = 'demo-project'
+        env.PROJECT_TESTS_ENABLED = 'true'
+        env.RUN_TESTS_IN_DOCKERFILE = 'true'
+        env.BUILD_STAGE_NAME = 'Build & Unit Test Gate'
+        loadEnvOverrides()
         return
     }
     def config = readYaml file: configFile
     env.PROJECT_ROOT_DIR = config?.project?.root ?: config?.project?.name ?: 'demo-project'
+    env.PROJECT_NAME = config?.project?.name ?: env.PROJECT_ROOT_DIR.tokenize('/').last()
     def services = config?.stages?.build?.services ?: ['api']
     env.PROJECT_SERVICES = services.join(',')
+
+    def testsEnabled = config?.project?.tests?.enabled
+    env.PROJECT_TESTS_ENABLED = (testsEnabled == null || testsEnabled == true) ? 'true' : 'false'
+
+    def runInDockerfile = config?.stages?.build?.run_tests_in_dockerfile
+    if (env.PROJECT_TESTS_ENABLED == 'false') {
+        env.RUN_TESTS_IN_DOCKERFILE = 'false'
+    } else {
+        env.RUN_TESTS_IN_DOCKERFILE = (runInDockerfile == null || runInDockerfile == true) ? 'true' : 'false'
+    }
+    env.UNIT_TEST_DOCKER_CMD = config?.stages?.unit_tests?.docker_command ?: ''
+    env.BUILD_STAGE_NAME = (env.PROJECT_TESTS_ENABLED == 'true' && env.RUN_TESTS_IN_DOCKERFILE == 'true')
+        ? 'Build & Unit Test Gate'
+        : 'Build'
+    def sonarEnabled = config?.stages?.code_quality?.sonarqube?.enabled
+    env.SONARQUBE_ENABLED = (sonarEnabled == true) ? 'true' : 'false'
+    if (env.PROJECT_TESTS_ENABLED == 'true') {
+        echo "Tests: unit_tests stage=${isStageEnabled('unit_tests')}, dockerfile_gate=${env.RUN_TESTS_IN_DOCKERFILE}"
+    } else {
+        echo 'Tests: disabled (project.tests.enabled: false)'
+    }
+    loadEnvOverrides()
+}
+
+def isProjectTestsEnabled() {
+    return (env.PROJECT_TESTS_ENABLED ?: 'true') == 'true'
+}
+
+def loadEnvOverrides() {
+    def envFile = env.ENV_FILE ?: "${WORKSPACE}/config/.env"
+    if (!fileExists(envFile)) {
+        return
+    }
+    def allowList = [
+        'API_PORT', 'DOCKER_REGISTRY', 'IMAGE_TAG', 'E2E_API_URL',
+        'API_USERS_PORT', 'API_PRODUCTS_PORT', 'UI_PORT'
+    ] as Set
+    readFile(envFile).split('\n').each { line ->
+        line = line.trim()
+        if (!line || line.startsWith('#')) {
+            return
+        }
+        def eq = line.indexOf('=')
+        if (eq <= 0) {
+            return
+        }
+        def key = line.substring(0, eq).trim()
+        if (!allowList.contains(key)) {
+            return
+        }
+        env."${key}" = line.substring(eq + 1).trim()
+    }
 }
 
 def isStageEnabled(String stageName) {
