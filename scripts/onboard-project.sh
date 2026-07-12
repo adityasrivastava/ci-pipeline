@@ -1,18 +1,21 @@
 #!/usr/bin/env bash
-# Wire projects/<name>/ into pipeline.config.yml and .env, then validate.
+# Create projects/<name>/pipeline.config.yml and wire .env, then validate.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ENV_FILE="${ROOT_DIR}/config/.env"
-CONFIG_YML="${ROOT_DIR}/config/pipeline.config.yml"
+GLOBAL_CONFIG="${ROOT_DIR}/config/pipeline.config.yml"
 PROJECTS_DIR="${ROOT_DIR}/projects"
+
+# shellcheck source=scripts/lib/resolve-project-config.sh
+source "${ROOT_DIR}/scripts/lib/resolve-project-config.sh"
 
 log() { echo "[onboard] $*"; }
 fail() { log "ERROR: $*"; exit 1; }
 
 usage() {
   cat <<'EOF'
-Onboard a project under projects/<name>/ into the active pipeline config.
+Onboard a project under projects/<name>/ with its own pipeline.config.yml.
 
 Usage: ./pipeline.sh onboard <project-name> [options]
 
@@ -52,22 +55,32 @@ done
 
 PROJECT_DIR="${PROJECTS_DIR}/${PROJECT_NAME}"
 PROJECT_ROOT="projects/${PROJECT_NAME}"
+PROJECT_CONFIG="${PROJECT_DIR}/pipeline.config.yml"
+TEMPLATE_DIR="${PROJECTS_DIR}/_template"
+TEMPLATE_CONFIG="${TEMPLATE_DIR}/pipeline.config.yml"
 
 if [[ ! -d "${PROJECT_DIR}" ]]; then
   if [[ "${FROM_TEMPLATE}" == true ]]; then
-    [[ -d "${PROJECTS_DIR}/_template" ]] || fail "Missing scaffold: ${PROJECTS_DIR}/_template"
+    [[ -d "${TEMPLATE_DIR}" ]] || fail "Missing scaffold: ${TEMPLATE_DIR}"
     log "Creating ${PROJECT_DIR} from _template"
-    cp -r "${PROJECTS_DIR}/_template" "${PROJECT_DIR}"
+    cp -r "${TEMPLATE_DIR}" "${PROJECT_DIR}"
   else
     fail "Project not found: ${PROJECT_DIR}. Create it or pass --from-template"
   fi
 fi
 
-[[ -f "${CONFIG_YML}" ]] || fail "Missing ${CONFIG_YML}"
+if [[ ! -f "${PROJECT_CONFIG}" ]]; then
+  if [[ -f "${TEMPLATE_CONFIG}" ]]; then
+    log "Creating ${PROJECT_CONFIG} from _template"
+    cp "${TEMPLATE_CONFIG}" "${PROJECT_CONFIG}"
+  else
+    fail "Missing template config: ${TEMPLATE_CONFIG}"
+  fi
+fi
 
-log "Setting active project: ${PROJECT_NAME} (${PROJECT_ROOT})"
+log "Configuring project profile: ${PROJECT_CONFIG}"
 
-python3 - "${CONFIG_YML}" "${PROJECT_NAME}" "${PROJECT_ROOT}" <<'PY'
+python3 - "${PROJECT_CONFIG}" "${PROJECT_NAME}" "${PROJECT_ROOT}" <<'PY'
 import re
 import sys
 
@@ -76,8 +89,7 @@ with open(path, encoding="utf-8") as f:
     content = f.read()
 
 if not re.search(r"(?m)^project:\s*$", content):
-    fail_msg = f"Could not find project: block in {path}"
-    print(fail_msg, file=sys.stderr)
+    print(f"Could not find project: block in {path}", file=sys.stderr)
     sys.exit(1)
 
 content = re.sub(r"(?m)^  name: .*", f"  name: {name}", content, count=1)
@@ -117,12 +129,13 @@ with open(path, "w", encoding="utf-8") as f:
 PY
 
 log "Validating configuration..."
-bash "${ROOT_DIR}/scripts/validate-config.sh"
-bash "${ROOT_DIR}/pipeline.sh" pipeline dry-run
+bash "${ROOT_DIR}/scripts/validate-config.sh" "${PROJECT_NAME}"
+bash "${ROOT_DIR}/pipeline.sh" pipeline dry-run "${PROJECT_NAME}"
 
 log "Onboard complete for ${PROJECT_NAME}"
-log "  Project dir: ${PROJECT_DIR}"
-log "  Config root: ${PROJECT_ROOT}"
+log "  Project dir:  ${PROJECT_DIR}"
+log "  Config file:  ${PROJECT_CONFIG}"
+log "  Jenkins job:  ./pipeline.sh jenkins seed ${PROJECT_NAME}"
 
 if [[ "${DO_SEED}" == true ]]; then
   bash "${ROOT_DIR}/scripts/seed-local-demo-job.sh" "${PROJECT_NAME}"

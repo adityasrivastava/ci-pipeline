@@ -56,8 +56,8 @@ Spawn **Repo scout** first. Then **Config author** and **Validator** in parallel
 ### 4. Apply Changes
 
 1. Create or verify `projects/<name>/` (from `_template` or user code).
-2. Set `project.root: projects/<name>` in `pipeline.config.yml`.
-3. Set `PROJECT_ROOT=projects/<name>` in `config/.env`.
+2. Create `projects/<name>/pipeline.config.yml` (from `_template` if missing).
+3. Set `PROJECT_ROOT=projects/<name>` in `config/.env` for local CLI.
 4. Never commit real secrets to `.env`.
 
 ### 5. Validate via Shell
@@ -87,7 +87,7 @@ Add or update `projects/<name>/README.md` with Jenkins job URL and enabled stage
 - [ ] AskQuestion: required answers collected
 - [ ] CreatePlan: approved
 - [ ] projects/<name>/ exists with Dockerfiles + tests
-- [ ] pipeline.config.yml: project.root = projects/<name>
+- [ ] projects/<name>/pipeline.config.yml exists with stage toggles
 - [ ] config/.env: PROJECT_ROOT = projects/<name>
 - [ ] ./pipeline.sh validate passed
 - [ ] ./pipeline.sh pipeline dry-run passed
@@ -102,6 +102,7 @@ For repeat hands-off runs, see [docs/CURSOR-AUTOMATION-ONBOARD.md](../../docs/CU
 
 - `projects/<name>/` — application code
 - `projects/_template/` — scaffold to copy
-- `config/pipeline.config.yml` — stage toggles + `project.root`
+- `projects/<name>/pipeline.config.yml` — per-project stage toggles
+- `config/pipeline.config.yml` — global fallback for repo-root demos
 - `config/.env` — `PROJECT_NAME`, `PROJECT_ROOT`, registry
 - `pipeline/Jenkinsfile.local` — local Jenkins (no Git)

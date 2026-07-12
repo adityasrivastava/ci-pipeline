@@ -12,11 +12,9 @@ pipeline {
 
     environment {
         PROJECT_ROOT = '/workspace/ci-pipeline'
-        CONFIG_FILE = "${PROJECT_ROOT}/config/pipeline.config.yml"
         ENV_FILE = "${PROJECT_ROOT}/config/.env"
         DOCKER_REGISTRY = "${env.DOCKER_REGISTRY ?: 'ghcr.io/myorg'}"
         IMAGE_TAG = "${env.BUILD_NUMBER ?: 'latest'}"
-        PROJECT_NAME = "${env.PROJECT_NAME ?: 'demo-project'}"
     }
 
     stages {
@@ -38,7 +36,6 @@ pipeline {
                             -cf - . | tar -C "${WORKSPACE}" -xf -
                         echo "Local demo workspace ready (no Git checkout)"
                     '''
-                    env.CONFIG_FILE = "${WORKSPACE}/config/pipeline.config.yml"
                     env.ENV_FILE = "${WORKSPACE}/config/.env"
                 }
             }
@@ -47,6 +44,7 @@ pipeline {
         stage('Load Configuration') {
             steps {
                 script {
+                    env.CONFIG_FILE = resolveConfigFile()
                     applyProjectConfig()
                     detectContainerRuntime()
                     def configText = fileExists(env.CONFIG_FILE) ? readFile(env.CONFIG_FILE) : ''
@@ -202,8 +200,23 @@ def detectContainerRuntime() {
     echo "Container runtime: ${env.CONTAINER_CMD} (DOCKER_HOST=${env.DOCKER_HOST})"
 }
 
+def resolveConfigFile() {
+    def jobName = env.JOB_NAME ?: env.PROJECT_NAME ?: ''
+    if (jobName) {
+        def projectConfig = "${WORKSPACE}/projects/${jobName}/pipeline.config.yml"
+        if (fileExists(projectConfig)) {
+            echo "Per-project config: ${projectConfig} (job: ${jobName})"
+            return projectConfig
+        }
+    }
+    def globalConfig = "${WORKSPACE}/config/pipeline.config.yml"
+    echo "Global fallback config: ${globalConfig}"
+    return globalConfig
+}
+
 def applyProjectConfig() {
-    def configFile = env.CONFIG_FILE ?: "${WORKSPACE}/config/pipeline.config.yml"
+    def configFile = env.CONFIG_FILE ?: resolveConfigFile()
+    env.CONFIG_FILE = configFile
     if (!fileExists(configFile)) {
         env.PROJECT_ROOT_DIR = 'demo-project'
         env.PROJECT_SERVICES = 'api'

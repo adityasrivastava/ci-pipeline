@@ -3,16 +3,25 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CONFIG_DIR="${ROOT_DIR}/config"
+PROJECT_NAME="${1:-}"
 ERRORS=0
 
 # shellcheck source=scripts/lib/container.sh
 source "${ROOT_DIR}/scripts/lib/container.sh"
+# shellcheck source=scripts/lib/resolve-project-config.sh
+source "${ROOT_DIR}/scripts/lib/resolve-project-config.sh"
 
 log() { echo "[validate] $*"; }
 fail() { log "FAIL: $*"; ERRORS=$((ERRORS + 1)); }
 
-[[ -f "${CONFIG_DIR}/pipeline.config.yml" ]] || fail "Missing config/pipeline.config.yml"
+[[ -f "${CONFIG_DIR}/pipeline.config.yml" ]] || fail "Missing config/pipeline.config.yml (global fallback)"
 [[ -f "${CONFIG_DIR}/.env.example" ]] || fail "Missing config/.env.example"
+
+if [[ -n "${PROJECT_NAME}" ]]; then
+  resolve_project_config "${PROJECT_NAME}"
+  [[ -f "${PROJECT_CONFIG_FILE}" ]] || fail "Missing projects/${PROJECT_NAME}/pipeline.config.yml"
+  log "OK: projects/${PROJECT_NAME}/pipeline.config.yml"
+fi
 
 if [[ -f "${CONFIG_DIR}/.env" ]]; then
   log "OK: config/.env exists"

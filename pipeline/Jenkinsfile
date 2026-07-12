@@ -9,17 +9,16 @@ pipeline {
     }
 
     environment {
-        CONFIG_FILE = "${WORKSPACE}/config/pipeline.config.yml"
         ENV_FILE = "${WORKSPACE}/config/.env"
         DOCKER_REGISTRY = "${env.DOCKER_REGISTRY ?: 'ghcr.io/myorg'}"
         IMAGE_TAG = "${env.BUILD_NUMBER ?: 'latest'}"
-        PROJECT_NAME = "${env.PROJECT_NAME ?: 'demo-project'}"
     }
 
     stages {
         stage('Load Configuration') {
             steps {
                 script {
+                    env.CONFIG_FILE = resolveConfigFile()
                     applyProjectConfig()
                     detectContainerRuntime()
                     def configText = fileExists(env.CONFIG_FILE) ? readFile(env.CONFIG_FILE) : ''
@@ -182,15 +181,32 @@ def detectContainerRuntime() {
     echo "Container runtime: ${env.CONTAINER_CMD} (DOCKER_HOST=${env.DOCKER_HOST})"
 }
 
+def resolveConfigFile() {
+    def jobName = env.JOB_NAME ?: env.PROJECT_NAME ?: ''
+    if (jobName) {
+        def projectConfig = "${WORKSPACE}/projects/${jobName}/pipeline.config.yml"
+        if (fileExists(projectConfig)) {
+            echo "Per-project config: ${projectConfig} (job: ${jobName})"
+            return projectConfig
+        }
+    }
+    def globalConfig = "${WORKSPACE}/config/pipeline.config.yml"
+    echo "Global fallback config: ${globalConfig}"
+    return globalConfig
+}
+
 def applyProjectConfig() {
-    def configFile = env.CONFIG_FILE ?: "${WORKSPACE}/config/pipeline.config.yml"
+    def configFile = env.CONFIG_FILE ?: resolveConfigFile()
+    env.CONFIG_FILE = configFile
     if (!fileExists(configFile)) {
         env.PROJECT_ROOT_DIR = 'demo-project'
         env.PROJECT_SERVICES = 'api'
+        env.PROJECT_NAME = 'demo-project'
         return
     }
     def config = readYaml file: configFile
     env.PROJECT_ROOT_DIR = config?.project?.root ?: config?.project?.name ?: 'demo-project'
+    env.PROJECT_NAME = config?.project?.name ?: env.PROJECT_ROOT_DIR.tokenize('/').last()
     def services = config?.stages?.build?.services ?: ['api']
     env.PROJECT_SERVICES = services.join(',')
 

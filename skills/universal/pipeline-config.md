@@ -6,7 +6,8 @@
 
 | File | Purpose |
 |------|---------|
-| `config/pipeline.config.yml` | `project.name`, `project.root`, stage `enabled` flags |
+| `projects/<name>/pipeline.config.yml` | Per-project `project.name`, `project.root`, stage `enabled` flags |
+| `config/pipeline.config.yml` | Global fallback for repo-root demos (`demo-project`, `sample-project`) |
 | `config/.env` | `PROJECT_NAME`, `PROJECT_ROOT`, registry, secrets |
 
 ## Project root convention

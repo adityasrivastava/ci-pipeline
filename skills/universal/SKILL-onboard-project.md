@@ -69,7 +69,7 @@ See [projects/README.md](../../projects/README.md) for multi-service layouts and
 
 ### 3. Update configuration
 
-**`config/pipeline.config.yml`:**
+**`projects/<name>/pipeline.config.yml`** (created automatically by `./pipeline.sh onboard`):
 
 ```yaml
 project:
@@ -80,13 +80,16 @@ project:
 stages:
   checkout:      { enabled: false }
   build:         { enabled: true, services: [api] }
-  unit_tests:    { enabled: true }
+  unit_tests:    { enabled: false }
   code_quality:  { enabled: false }
   security_scan: { enabled: false }
   package:       { enabled: false }
   deploy_dev:    { enabled: true, method: docker-compose }
   deploy_prod:   { enabled: false }
 ```
+
+Each Jenkins job reads its own config via `JOB_NAME` → `projects/<name>/pipeline.config.yml`.
+The global `config/pipeline.config.yml` is only a fallback for repo-root demos (`demo-project`, `sample-project`).
 
 **`config/.env`:**
 
@@ -133,8 +136,8 @@ Enable the minimum for a fast first build:
 - [ ] Dockerfile per build service with test `RUN` step (language-agnostic)
 - [ ] tests/ sources referenced in Dockerfile (executed at build time)
 - [ ] projects/<name>/docker-compose.yml if deploy uses compose
-- [ ] pipeline.config.yml: project.name + project.root
-- [ ] config/.env: PROJECT_NAME + PROJECT_ROOT
+- [ ] projects/<name>/pipeline.config.yml with stage toggles
+- [ ] config/.env: PROJECT_NAME + PROJECT_ROOT (for local CLI)
 - [ ] ./pipeline.sh validate passes
 - [ ] ./pipeline.sh pipeline dry-run passes
 - [ ] Jenkins job seeded and first build succeeds

@@ -1,5 +1,5 @@
 # Example profile — project with no unit tests
-# Copy relevant sections into config/pipeline.config.yml when onboarding apps without tests.
+# Copy relevant sections into projects/<name>/pipeline.config.yml when onboarding apps without tests.
 
 project:
   name: static-site

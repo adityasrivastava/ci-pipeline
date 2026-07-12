@@ -45,7 +45,7 @@ Commands:
   test integration   Run API integration tests
   pipeline run       Run build → test → deploy locally (without Jenkins)
   pipeline dry-run   Validate Jenkinsfile and stage files
-  onboard <name>     Wire projects/<name>/ into config and validate
+  onboard <name>     Create projects/<name>/pipeline.config.yml and validate
   clean              Tear down everything, remove volumes, clear reports
   reset              Clean + fresh Jenkins setup (start from scratch)
   teardown           Stop all stacks and Jenkins (removes volumes)
@@ -222,13 +222,21 @@ cmd_pipeline() {
       bash "${ROOT_DIR}/scripts/run-pipeline.sh"
       ;;
     dry-run)
+      shift
+      local project="${1:-${PROJECT_NAME:-}}"
       log "Validating pipeline structure..."
       [[ -f "${ROOT_DIR}/pipeline/Jenkinsfile" ]] || err "Jenkinsfile not found"
       local count
       count=$(find "${ROOT_DIR}/pipeline/stages" -name "*.groovy" | wc -l | tr -d ' ')
       log "Found ${count} stage files"
       [[ -f "${CONFIG_DIR}/pipeline.config.yml" ]] || err "pipeline.config.yml not found"
-      cmd_validate
+      if [[ -n "${project}" ]]; then
+        [[ -f "${ROOT_DIR}/projects/${project}/pipeline.config.yml" ]] \
+          || err "projects/${project}/pipeline.config.yml not found"
+        bash "${ROOT_DIR}/scripts/validate-config.sh" "${project}"
+      else
+        cmd_validate
+      fi
       log "Pipeline dry-run passed"
       ;;
     *)

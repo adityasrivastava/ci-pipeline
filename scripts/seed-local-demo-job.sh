@@ -122,5 +122,10 @@ apply_job_config() {
 wait_for_jenkins
 apply_job_config
 
+# shellcheck source=scripts/lib/resolve-project-config.sh
+source "${ROOT_DIR}/scripts/lib/resolve-project-config.sh"
+resolve_project_config "${JOB_NAME}"
+
 log "Local demo job ready (no Git): ${JENKINS_URL}/job/${JOB_NAME}/"
+log "Config: ${PROJECT_CONFIG_FILE}"
 log "Open the job and click 'Build Now'."

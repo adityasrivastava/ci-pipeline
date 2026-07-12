@@ -1,0 +1,78 @@
+# Per-project pipeline profile — imported-project (Flask web app)
+# Jenkins job "imported-project" reads this file automatically.
+
+project:
+  name: imported-project
+  root: projects/imported-project
+  language: python
+  description: Imported Flask web application
+  tests:
+    enabled: true   # master switch — set false for projects with no tests
+
+stages:
+  checkout:
+    enabled: false
+    description: Checkout source code from SCM (not used in local Jenkins demo)
+
+  build:
+    enabled: true
+    description: Build Docker images; unit tests run inside each Dockerfile (language-agnostic RUN step)
+    run_tests_in_dockerfile: true
+    services:
+      - web
+
+  unit_tests:
+    enabled: true
+    description: Run unit tests in built container (language-agnostic); Dockerfile RUN also gates build
+    docker_command: 'python -m pytest tests/ -v --tb=short'
+    python_tool: pytest
+
+  code_quality:
+    enabled: true
+    description: Semgrep static analysis on imported-project source
+    tools:
+      - semgrep
+    sonarqube:
+      enabled: false
+
+  security_scan:
+    enabled: false
+    description: SCA/SAST/container scan (disabled for fast demo — Trivy on 3 images adds 5–10 min)
+
+  package:
+    enabled: false
+    description: Tag and push images (disabled for local demo — no registry needed)
+
+  deploy_dev:
+    enabled: true
+    description: Deploy to development environment
+    environment: dev
+    method: docker-compose
+
+  integration:
+    enabled: false
+    description: API smoke tests against dev (enable after deploy_dev)
+
+  deploy_staging:
+    enabled: false
+    description: Deploy to staging
+
+  e2e_tests:
+    enabled: false
+    description: Browser tests (Playwright)
+
+  dast:
+    enabled: false
+    description: Dynamic application security testing
+
+  deploy_prod:
+    enabled: false
+    description: Deploy to production
+
+  smoke_tests:
+    enabled: false
+    description: Post-deploy health checks (included in pipeline run)
+
+  notify:
+    enabled: false
+    description: Send pipeline result notifications

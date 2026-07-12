@@ -16,6 +16,8 @@ cp -r /path/to/your/app/* projects/my-app/
 ./pipeline.sh onboard my-app --seed --build
 ```
 
+Each onboarded project owns **`projects/<name>/pipeline.config.yml`** — stage toggles, services, and test settings. Jenkins jobs resolve this file automatically from the job name (`JOB_NAME`). You no longer need to edit the global `config/pipeline.config.yml` when adding a project.
+
 ## Unit tests — language-agnostic (Dockerfile RUN)
 
 **Default pattern:** unit tests run **during `docker build`**, not in a separate Jenkins stage.
@@ -38,7 +40,7 @@ RUN echo "=== [unit-test] START ===" && \
 # RUN echo "=== [unit-test] START ===" && mvn -B test && echo "=== [unit-test] PASSED ==="
 ```
 
-Config (`config/pipeline.config.yml`):
+Config (`projects/<name>/pipeline.config.yml`):
 
 ```yaml
 project:
@@ -180,21 +182,33 @@ services:
 
 ## Configuration
 
-Point the pipeline at your project (the `onboard` command does this automatically):
+Each onboarded project has its own profile at **`projects/<name>/pipeline.config.yml`**:
 
 ```yaml
-# config/pipeline.config.yml
+# projects/my-app/pipeline.config.yml
 project:
   name: my-app
-  root: projects/my-app    # must include the projects/ prefix
-  language: python         # descriptive; tests are language-agnostic via Dockerfile
+  root: projects/my-app
+  language: python
+
+stages:
+  build:
+    enabled: true
+    services: [api]
+  deploy_dev:
+    enabled: true
+    method: docker-compose
 ```
 
+Created automatically by `./pipeline.sh onboard my-app`. Jenkins resolves this file from the job name — no global config edit required.
+
 ```bash
-# config/.env
+# config/.env (local CLI default — updated by onboard)
 PROJECT_NAME=my-app
 PROJECT_ROOT=projects/my-app
 ```
+
+Repo-root demos (`demo-project`, `sample-project`) use the global fallback `config/pipeline.config.yml`.
 
 ## Checklist before onboarding
 
@@ -203,7 +217,7 @@ PROJECT_ROOT=projects/my-app
 - [ ] One subfolder per service in stages.build.services
 - [ ] Each service Dockerfile has a test RUN step (language-agnostic)
 - [ ] docker-compose.yml at project root if deploy_dev uses docker-compose
-- [ ] pipeline.config.yml: project.name + project.root + build.run_tests_in_dockerfile: true
+- [ ] projects/<name>/pipeline.config.yml with stage toggles + build.services
 - [ ] unit_tests disabled unless using legacy host-side runner
 - [ ] config/.env: PROJECT_NAME + PROJECT_ROOT
 - [ ] ./pipeline.sh validate passes

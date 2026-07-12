@@ -112,10 +112,9 @@ flowchart LR
     E4[SONAR_TOKEN, SLACK_WEBHOOK_URL]
   end
 
-  subgraph yml [config/pipeline.config.yml]
-    Y1["project.name / project.root"]
-    Y2["stages.*.enabled"]
-    Y3["stages.build.services"]
+  subgraph yml [Pipeline config]
+    Y1["projects/<name>/pipeline.config.yml"]
+    Y2["config/pipeline.config.yml (fallback)"]
   end
 
   subgraph consumers [Who reads it]
@@ -147,13 +146,22 @@ Used by `pipeline.sh`, Docker Compose, and Jenkins environment injection. Typica
 
 
 
-### `config/pipeline.config.yml` — project profile and stage toggles
+### `projects/<name>/pipeline.config.yml` — per-project profile
 
-Used by the Jenkinsfile and stage modules. Defines:
+Each onboarded app owns its stage toggles and build settings. Jenkins resolves the config from **`JOB_NAME`**:
+
+1. `projects/<job-name>/pipeline.config.yml` if it exists
+2. else `config/pipeline.config.yml` (fallback for repo-root demos)
+
+Defines:
 
 - **Which app** — `project.root: projects/my-app`
 - **Which stages run** — `stages.<key>.enabled: true|false`
 - **Stage options** — e.g. `stages.build.services: [api]`, `stages.deploy_dev.environment: dev`
+
+### `config/pipeline.config.yml` — global fallback
+
+Used only when no per-project config exists (e.g. `demo-project`, `sample-project` at repo root).
 
 When a stage is disabled, the Jenkinsfile `when { expression { isStageEnabled('...') } }` block skips it entirely — no code change required.
 
@@ -297,7 +305,7 @@ Applications are onboarded under `projects/<name>/`, not at the repo root.
 flowchart TB
   A[Copy _template or existing app] --> B["projects/my-app/"]
   B --> C["./pipeline.sh onboard my-app"]
-  C --> D[Update pipeline.config.yml project.root]
+  C --> D[Create projects/my-app/pipeline.config.yml]
   C --> E[Update config/.env PROJECT_ROOT]
   C --> F[./pipeline.sh validate]
   F --> G{--seed?}

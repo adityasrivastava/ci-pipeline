@@ -1,0 +1,78 @@
+# Per-project pipeline profile — created by ./pipeline.sh onboard <name>
+# Each onboarded app owns its stage toggles; Jenkins jobs read this file via JOB_NAME.
+
+project:
+  name: scratch-test
+  root: projects/scratch-test
+  language: python
+  description: Onboarded application
+  tests:
+    enabled: true   # master switch — set false for projects with no tests
+
+stages:
+  checkout:
+    enabled: false
+    description: Checkout source code from SCM (not used in local Jenkins demo)
+
+  build:
+    enabled: true
+    description: Build Docker images; unit tests run inside each Dockerfile (language-agnostic RUN step)
+    run_tests_in_dockerfile: true
+    services:
+      - api
+
+  unit_tests:
+    enabled: false
+    description: Legacy host-side pytest/Jest — disabled by default (tests run in Dockerfile RUN)
+    docker_command: 'python -m pytest tests/ -v --tb=short'
+    python_tool: pytest
+
+  code_quality:
+    enabled: false
+    description: Static analysis (Semgrep, SonarQube)
+    tools:
+      - semgrep
+    sonarqube:
+      enabled: false
+
+  security_scan:
+    enabled: false
+    description: SCA/SAST/container scan
+
+  package:
+    enabled: false
+    description: Tag and push images to registry
+
+  deploy_dev:
+    enabled: true
+    description: Deploy to development environment
+    environment: dev
+    method: docker-compose
+
+  integration:
+    enabled: false
+    description: API smoke tests against dev
+
+  deploy_staging:
+    enabled: false
+    description: Deploy to staging
+
+  e2e_tests:
+    enabled: false
+    description: Browser tests (Playwright)
+
+  dast:
+    enabled: false
+    description: Dynamic application security testing
+
+  deploy_prod:
+    enabled: false
+    description: Deploy to production
+
+  smoke_tests:
+    enabled: false
+    description: Post-deploy health checks
+
+  notify:
+    enabled: false
+    description: Send pipeline result notifications

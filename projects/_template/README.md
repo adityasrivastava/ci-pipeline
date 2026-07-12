@@ -1,6 +1,6 @@
 # Project Template
 
-Copy this folder to `projects/<your-project-name>/` and customize.
+Copy this folder to `projects/<your-project-name>/` and customize. Onboarding creates `pipeline.config.yml` in the project folder automatically.
 
 ```bash
 cp -r projects/_template projects/my-app
